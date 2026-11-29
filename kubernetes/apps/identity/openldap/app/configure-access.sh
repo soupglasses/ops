@@ -10,7 +10,7 @@ exec 8>/data/.configuration.lock
 flock 8
 # Restored and existing directories keep the schema they were created with, and OpenLDAP
 # cannot migrate it. slapmodify also saves definitions slapd cannot load, so only a copy
-# that slaptest accepts replaces the schema file.
+# that loads again replaces the schema file.
 next=/data/config.next
 rm -rf "$next"
 cp -a /data/config "$next"
@@ -21,7 +21,7 @@ if ! awk '
     /^olcObjectClasses: / && !classes++ { print "-\nreplace: olcObjectClasses" }
     { print }
 ' /source/oauth2-openldap.ldif | slapmodify -F "$next" -n 0 >/dev/null 2>&1 ||
-    ! slaptest -F "$next" -u -Q >/dev/null 2>&1; then
+    ! slapcat -F "$next" -n 0 >/dev/null 2>&1; then
     rm -rf "$next"
     echo 'Native OpenLDAP schema update failed; refusing startup' >&2
     exit 1
