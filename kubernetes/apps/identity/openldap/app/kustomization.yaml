@@ -22,3 +22,4 @@ configMapGenerator:
       - ./run-slapd.sh
       - ./configure-access.sh
       - ./access-policy.ldif
+      - ./oauth2-openldap.ldif
