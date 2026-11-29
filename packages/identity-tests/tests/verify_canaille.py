@@ -54,18 +54,28 @@ if group_name := os.environ.get("LDAP_TEST_GROUP"):
             finally:
                 connection.unbind_s()
         group.members = [sentinel, human]
-        group.owner = human
+        group.owners = [human]
         app.backend.save(group)
         app.backend.reload(group)
         assert set(group.members) == {sentinel, human}
-        assert group.owner == human
+        assert group.owners == [human]
         group.members = [sentinel]
-        group.owner = None
+        group.owners = []
         app.backend.save(group)
         app.backend.reload(group)
         assert group.members == [sentinel]
-        assert group.owner is None
+        assert not group.owners
     print("Canaille adds and removes the last human member while retaining the sentinel")
+    sys.exit(0)
+
+if (allowed_users := os.environ.get("LDAP_TEST_ALLOWED_USERS")) is not None:
+    from canaille.app import models
+
+    with app.test_request_context(), app.backend.session():
+        client = query_client("immich")
+        users = [app.backend.get(models.User, user_name=name) for name in ("alice", "bob")]
+        usable = [user.user_name for user in users if client.is_usable_by(user)]
+        assert ",".join(usable) == allowed_users, usable
     sys.exit(0)
 
 secret = os.environ.get("LDAP_TEST_CLIENT_SECRET", "fixture-client-secret-2")
@@ -96,4 +106,4 @@ assert response.status_code == 400 and response.json["error"] == "invalid_grant"
     response.status_code,
     response.json.get("error"),
 )
-print("Canaille 0.3.6 recognizes the LDAP client, redirect, scopes, audience, and rotated credentials")
+print("Canaille recognizes the LDAP client, redirect, scopes, audience, and rotated credentials")

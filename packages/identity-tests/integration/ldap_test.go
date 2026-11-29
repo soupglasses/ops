@@ -48,13 +48,16 @@ suffix "%s"
 rootdn "cn=admin,%s"
 rootpw %s
 directory %s
+overlay memberof
+overlay refint
+refint_attributes memberOf member manager owner
 overlay ppolicy
 access to dn.exact="uid=group-placeholder,ou=users,%s" attrs=userPassword by * none
 access to attrs=userPassword by anonymous auth by self write by * none
 access to * by dn.exact="cn=admin,%s" manage by * none
 `, dir, dir, fixturePassword, baseDN, baseDN, fixturePassword, dir, baseDN, baseDN)
 	if modules := os.Getenv("LDAP_MODULE_PATH"); modules != "" {
-		conf = fmt.Sprintf("modulepath %s\nmoduleload back_mdb\nmoduleload ppolicy\n", modules) + conf
+		conf = fmt.Sprintf("modulepath %s\nmoduleload back_mdb\nmoduleload memberof\nmoduleload refint\nmoduleload ppolicy\n", modules) + conf
 	}
 	configPath := filepath.Join(dir, "slapd.conf")
 	if err = os.WriteFile(configPath, []byte(conf), 0600); err != nil {
@@ -93,7 +96,7 @@ access to * by dn.exact="cn=admin,%s" manage by * none
 	}
 	load := exec.Command("ldapadd", "-x", "-H", uri, "-D", "cn=config", "-w", fixturePassword, "-f", schemaFile)
 	if out, err := load.CombinedOutput(); err != nil {
-		t.Fatalf("load Canaille 0.3.6 schema: %v: %s", err, out)
+		t.Fatalf("load Canaille schema:%v: %s", err, out)
 	}
 	if err = conn.Bind("cn=admin,"+baseDN, fixturePassword); err != nil {
 		t.Fatal(err)

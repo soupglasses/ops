@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -287,6 +288,49 @@ func TestOAuth2ClientComposition(t *testing.T) {
 		_, err := f.conn.Search(ldapSearch(publicDN))
 		return ldap.IsErrorWithCode(err, ldap.LDAPResultNoSuchObject), nil
 	})
+	sentinel := "uid=group-placeholder,ou=users," + baseDN
+	add(t, f.conn, sentinel, map[string][]string{"objectClass": {"inetOrgPerson"}, "cn": {"Group sentinel (disabled)"}, "sn": {"Sentinel"}, "pwdEndTime": {"19700101000000Z"}})
+	for _, user := range []string{"alice", "bob"} {
+		add(t, f.conn, "uid="+user+",ou=users,"+baseDN, map[string][]string{"objectClass": {"inetOrgPerson"}, "cn": {"Member"}, "sn": {"Fixture"}})
+	}
+	groupDN := "cn=media.immich.user,ou=groups," + baseDN
+	waitOwners := func(want ...string) {
+		t.Helper()
+		slices.Sort(want)
+		waitFor("LDAP owner convergence", func() (bool, error) {
+			result, err := f.conn.Search(ldapSearch(dn))
+			if err != nil || len(result.Entries) != 1 {
+				return false, nil
+			}
+			return slices.Equal(slices.Sorted(slices.Values(result.Entries[0].GetAttributeValues("owner"))), want), nil
+		})
+	}
+	requireAccess := func(allowed string) {
+		t.Helper()
+		verify := exec.CommandContext(ctx, os.Getenv("CANAILLE_TEST_PYTHON"), "../tests/verify_canaille.py")
+		verify.Env = append(os.Environ(), "LDAP_TEST_URI=ldap://127.0.0.1:"+strconv.Itoa(f.port), "LDAP_TEST_ALLOWED_USERS="+allowed)
+		if out, err := verify.CombinedOutput(); err != nil {
+			t.Fatalf("client access for %q: %v: %s", allowed, err, out)
+		}
+	}
+	requireAccess("alice,bob")
+	patchSpec(xrs, name, map[string]any{"allowedGroups": []string{"media.immich.user"}})
+	waitOwners(sentinel, groupDN)
+	requireAccess("")
+	add(t, f.conn, groupDN, map[string][]string{"objectClass": {"groupOfNames"}, "member": {"uid=alice,ou=users," + baseDN, sentinel}})
+	requireAccess("alice")
+	if err := f.conn.Del(ldap.NewDelRequest(groupDN, nil)); err != nil {
+		t.Fatal(err)
+	}
+	requireAccess("")
+	waitOwners(sentinel, groupDN)
+	patchSpec(xrs, name, map[string]any{"allowedGroups": nil})
+	waitOwners()
+	if _, err := xrs.Patch(ctx, name, types.MergePatchType, []byte(`{"spec":{"allowedGroups":[]}}`), metav1.PatchOptions{}); !apierrors.IsInvalid(err) {
+		t.Fatalf("empty allowedGroups accepted: %v", err)
+	}
+	t.Log("allowedGroups admits only group members and admits nobody while the group is missing")
+
 	missingName := pcName + "-missing-secret"
 	missing := createXR(makeXR(pcName+"-missing", "missing-composed", missingName, false))
 
