@@ -60,7 +60,8 @@ The forwarding policy is intentionally asymmetric:
 - trusted LAN and remote-access WireGuard clients may initiate connections to servers;
 - replies to those connections are accepted by connection tracking;
 - the server VLAN may use the internet;
-- new server-VLAN connections to `172.21.69.0/24` are dropped;
+- new server-VLAN connections to `172.21.69.0/24` are dropped, except TCP from the
+  Kubernetes node to the 3D printer;
 - destination-NATed WAN traffic is accepted only toward the Cilium VIP.
 
 The IPv6 policy mirrors this without NAT:

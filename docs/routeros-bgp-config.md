@@ -146,8 +146,20 @@ add address=172.21.71.10 mac-address=30:9C:23:82:38:72 \
     server=dhcp-servers comment="nas"
 ```
 
-The live DHCP server also runs the existing `dhcp-to-dns` lease script. It maintains
+The live DHCP server also runs the `dhcp-to-dns` lease script, whose source is
+[`scripts/router-dhcp-to-dns.rsc`](../scripts/router-dhcp-to-dns.rsc). It maintains
 `nas.home.arpa`, and `k8s.home.arpa` remains a CNAME to that name.
+
+A static lease is the one place that ties a device's MAC address, IP address and name
+together. The script names a lease by the hostname the device sends, or by the lease
+comment when it sends none. Firewall rules and cluster workloads refer to the resulting
+DNS name, so changing a device's address means changing its lease and nothing else.
+
+```routeros
+/ip/dhcp-server/lease
+add address=172.21.69.50 mac-address=94:A9:90:22:6A:48 \
+    server=dhcp comment="bambulab-a1-mini"
+```
 
 ## BGP
 
@@ -363,4 +375,32 @@ To roll back only these private additions under Safe Mode:
 ```routeros
 /ip/firewall/filter/remove [find where comment~"^ops:cilium:private:"]
 /routing/filter/rule/remove [find where comment="ops:cilium:private:v4:accept"]
+```
+
+## Printer access
+
+[PancakeSlicer](../kubernetes/apps/default/pancakeslicer/README.md) runs on the NAS
+and opens TCP connections to the 3D printer on the trusted LAN. One accept rule ahead
+of the server-VLAN block permits exactly that pair. It matches the address lists `nas`
+and `bambulab-a1-mini`, which hold the DNS names the `dhcp-to-dns` script derives from
+the two static leases. The rule covers every TCP port because the printer chooses a
+new FTPS data port for each upload.
+
+After an encrypted off-device backup, apply
+[`scripts/router-pancakeslicer.rsc`](../scripts/router-pancakeslicer.rsc) under Safe
+Mode in the same way as the private gateway script. It also installs the current
+`dhcp-to-dns` source and replaces the hand-made printer DNS record with the one
+derived from the lease:
+
+```sh
+scp -O scripts/router-dhcp-to-dns.rsc router:ops-dhcp-to-dns.rsc
+scp -O scripts/router-pancakeslicer.rsc router:ops-pancakeslicer.rsc
+ssh router '/import file-name=ops-pancakeslicer.rsc'
+```
+
+To roll back only the printer access under Safe Mode:
+
+```routeros
+/ip/firewall/filter/remove [find where comment="ops:pancakeslicer:printer"]
+/ip/firewall/address-list/remove [find where comment~"^ops:pancakeslicer:"]
 ```
