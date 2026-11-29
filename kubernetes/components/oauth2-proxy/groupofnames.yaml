@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 Sofie Finnes <sofie+git@finnes.dev>
+# SPDX-License-Identifier: MIT
+
+apiVersion: ops.finnes.dev/v1alpha1
+kind: GroupOfNames
+metadata:
+  name: ${APP}-user-group
+spec:
+  cn: ${OAUTH2_PROXY_CLIENT_ID}.user
+  description: Users permitted to sign in to ${OAUTH2_PROXY_DISPLAY_NAME:-${APP}}

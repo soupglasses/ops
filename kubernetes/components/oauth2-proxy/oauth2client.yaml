@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 Sofie Finnes <sofie+git@finnes.dev>
+# SPDX-License-Identifier: MIT
+
+apiVersion: ops.finnes.dev/v1alpha1
+kind: OAuth2Client
+metadata:
+  name: ${APP}
+spec:
+  clientID: ${OAUTH2_PROXY_CLIENT_ID}
+  displayName: ${OAUTH2_PROXY_DISPLAY_NAME:-${APP}}
+  allowedGroups:
+    - ${OAUTH2_PROXY_CLIENT_ID}.user
+  redirectURIs:
+    - https://${OAUTH2_PROXY_SUBDOMAIN}.${DOMAIN}/oauth2/callback
+  clientSecretRef:
+    name: ${APP}-oauth2-proxy
+    key: client-secret

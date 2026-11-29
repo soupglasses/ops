@@ -27,6 +27,9 @@ export SECRET_S3_ENDPOINT=s3:placeholder
 export SECRET_PASSWORD=placeholder
 export SECRET_AWS_ACCESS_KEY_ID=placeholder
 export SECRET_AWS_SECRET_ACCESS_KEY=placeholder
+export OAUTH2_PROXY_CLIENT_ID=placeholder
+export OAUTH2_PROXY_SUBDOMAIN=placeholder
+export OAUTH2_PROXY_UPSTREAM=http://placeholder
 
 KUBE_VERSION="$(awk '/^rke2_version:/ {split($2, version, "+"); sub(/^v/, "", version[1]); print version[1]}' \
     "$REPO_ROOT/ansible/inventories/home/group_vars/all/main.yml")"

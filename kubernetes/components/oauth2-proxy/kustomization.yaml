@@ -1,0 +1,73 @@
+# SPDX-FileCopyrightText: 2026 Sofie Finnes <sofie+git@finnes.dev>
+# SPDX-License-Identifier: MIT
+
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - ./groupofnames.yaml
+  - ./oauth2client.yaml
+patches:
+  - target:
+      kind: Deployment
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: not-used
+      spec:
+        template:
+          spec:
+            initContainers:
+              - name: oauth2-proxy
+                image: quay.io/oauth2-proxy/oauth2-proxy:v7.15.6@sha256:c3415e8660af553f5e18f5d90db050614c02493c0ac6260ac59442f6d9b12048
+                restartPolicy: Always
+                args:
+                  - --provider=oidc
+                  - --oidc-issuer-url=https://auth.${DOMAIN}
+                  - --client-id=${OAUTH2_PROXY_CLIENT_ID}
+                  - --client-secret-file=/etc/secrets/oauth2-proxy/client-secret
+                  - --cookie-secret-file=/etc/secrets/oauth2-proxy/cookie-secret
+                  - --redirect-url=https://${OAUTH2_PROXY_SUBDOMAIN}.${DOMAIN}/oauth2/callback
+                  - --code-challenge-method=S256
+                  - --email-domain=*
+                  - --skip-provider-button
+                  - --http-address=0.0.0.0:4180
+                  - --upstream=${OAUTH2_PROXY_UPSTREAM}
+                  - --silence-ping-logging
+                ports:
+                  - name: oauth2-proxy
+                    containerPort: 4180
+                securityContext:
+                  runAsUser: 65532
+                  runAsGroup: 65532
+                  runAsNonRoot: true
+                  allowPrivilegeEscalation: false
+                  readOnlyRootFilesystem: true
+                  capabilities:
+                    drop: [ALL]
+                startupProbe:
+                  httpGet:
+                    path: /ready
+                    port: 4180
+                  failureThreshold: 30
+                  periodSeconds: 2
+                livenessProbe:
+                  httpGet:
+                    path: /ping
+                    port: 4180
+                  periodSeconds: 30
+                resources:
+                  requests:
+                    cpu: 10m
+                    memory: 32Mi
+                  limits:
+                    memory: 128Mi
+                volumeMounts:
+                  - name: oauth2-proxy
+                    mountPath: /etc/secrets/oauth2-proxy
+                    readOnly: true
+            volumes:
+              - name: oauth2-proxy
+                secret:
+                  secretName: ${APP}-oauth2-proxy
