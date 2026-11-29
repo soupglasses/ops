@@ -37,6 +37,8 @@ spec:
               value: 40m
             - name: OAUTH2_PROXY_SKIP_AUTH_ROUTES
               value: GET=^/api/healthz$$
+            - name: OAUTH2_PROXY_EXCLUDE_LOGGING_PATHS
+              value: /api/healthz
       containers:
         - name: pancakeslicer
           image: ghcr.io/zimengxiong/pancakeslicer:0.5.7@sha256:3737e722b9af0bf8d0526914fedb0b4a6c9dea8dd5ed2d0b73f296627317e293

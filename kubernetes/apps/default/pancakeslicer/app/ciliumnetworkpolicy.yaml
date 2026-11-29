@@ -29,11 +29,14 @@ spec:
           rules:
             dns:
               - matchPattern: "*"
-    - toFQDNs:
-        - matchName: auth.${DOMAIN}
+    # The Gateway checks a request to auth.${DOMAIN} against egress to its backend.
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: identity
+            k8s:app.kubernetes.io/name: canaille
       toPorts:
         - ports:
-            - port: "443"
+            - port: "8000"
               protocol: TCP
     # FTPS uploads use passive data ports the printer picks per transfer.
     - toFQDNs:

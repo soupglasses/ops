@@ -37,7 +37,9 @@ The application also provides:
 - A namespace labelled `ops.finnes.dev/backend: directory`, and a dependency on
   `identity/ldap-system-users`.
 - A Service, HTTPRoute and network policy that expose port 4180 in place of the
-  application's own port. The policy also allows egress to `auth.${DOMAIN}` on TCP 443.
+  application's own port. The policy also allows egress to the `identity/canaille`
+  pods on TCP 8000: the Gateway admits a pod's request to `auth.${DOMAIN}` only when
+  the pod may reach the backend behind it.
 - An application that listens on loopback only, so the sidecar is the single way in.
 
 Settings that only one application needs go in that application's Deployment, as
