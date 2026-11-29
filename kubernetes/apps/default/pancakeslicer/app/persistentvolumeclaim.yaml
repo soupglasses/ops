@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2026 Sofie Finnes <sofie+git@finnes.dev>
+# SPDX-License-Identifier: MIT
+
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: pancakeslicer
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: openebs-zfs
+  resources:
+    requests:
+      storage: 10Gi

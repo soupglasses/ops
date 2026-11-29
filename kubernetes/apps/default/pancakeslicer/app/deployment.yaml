@@ -1,0 +1,81 @@
+# SPDX-FileCopyrightText: 2026 Sofie Finnes <sofie+git@finnes.dev>
+# SPDX-License-Identifier: MIT
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pancakeslicer
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: pancakeslicer
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: pancakeslicer
+      annotations:
+        kubectl.kubernetes.io/default-container: pancakeslicer
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsUser: 65532
+        runAsGroup: 65532
+        runAsNonRoot: true
+        fsGroup: 65532
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        # The oauth2-proxy component supplies the rest of this sidecar.
+        - name: oauth2-proxy
+          env:
+            # A slice may run for the whole job timeout before the first response byte.
+            - name: OAUTH2_PROXY_UPSTREAM_TIMEOUT
+              value: 40m
+            - name: OAUTH2_PROXY_SKIP_AUTH_ROUTES
+              value: GET=^/api/healthz$$
+      containers:
+        - name: pancakeslicer
+          image: ghcr.io/zimengxiong/pancakeslicer:0.5.7@sha256:3737e722b9af0bf8d0526914fedb0b4a6c9dea8dd5ed2d0b73f296627317e293
+          env:
+            - name: ORCA_WEB_LISTEN
+              value: 127.0.0.1:6868
+            - name: ORCA_WEB_PRINTER_NETWORK
+              value: bambulab-a1-mini.home.arpa
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          # PancakeSlicer listens on loopback only, so the kubelet reaches it through the proxy.
+          startupProbe:
+            httpGet:
+              path: /api/healthz
+              port: 4180
+            failureThreshold: 30
+            periodSeconds: 2
+          readinessProbe:
+            httpGet:
+              path: /api/healthz
+              port: 4180
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 8Gi
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: temporary
+              mountPath: /tmp
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: pancakeslicer
+        - name: temporary
+          emptyDir: {}

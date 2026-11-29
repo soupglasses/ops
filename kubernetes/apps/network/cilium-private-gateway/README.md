@@ -15,7 +15,8 @@ only trusted LAN `172.21.69.0/24`, VPN `172.21.70.0/24`, and NAS
 
 BGP provides reachability; source restrictions and firewall rules enforce private
 access. The Gateway has its own class, IPv4-only Service and HTTPS listener. Only
-routes from `media` can attach. Its Service repeats the trusted source ranges and
+routes from `media` and `default` can attach; PancakeSlicer uses the same Gateway at
+`https://pancake.home.finnes.dev`. Its Service repeats the trusted source ranges and
 allocates no NodePorts. Neither public Gateway address serves Jellyfin. Shared
 Cilium proxy egress permits Jellyfin's backend port, while route attachment and
 frontend restrictions determine which listener and clients can reach it.

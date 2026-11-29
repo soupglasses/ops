@@ -10,3 +10,12 @@ components:
   - ../../components/common
 resources:
   - ./minecraft/kustomize.yaml
+  - ./pancakeslicer/kustomize.yaml
+patches:
+  - target:
+      kind: Namespace
+    patch: |-
+      - op: add
+        path: /metadata/labels
+        value:
+          ops.finnes.dev/backend: directory

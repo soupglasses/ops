@@ -37,3 +37,11 @@ spec:
         - ports:
             - port: "8096"
               protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: default
+            k8s:app.kubernetes.io/name: pancakeslicer
+      toPorts:
+        - ports:
+            - port: "4180"
+              protocol: TCP
