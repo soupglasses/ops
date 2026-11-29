@@ -97,6 +97,16 @@ spec:
             {{- $_ := set $attributes "oauthClientSecret" (list) -}}
             {{- end -}}
             {{- $_ := set $attributes "oauthAudience" (list $dn) -}}
+            {{- /* Canaille opens a client to everyone when none of its owners exist, so the
+            sentinel, which cannot log in, stays an owner when a group is missing. */ -}}
+            {{- $owners := list -}}
+            {{- if $spec.allowedGroups -}}
+            {{- $owners = list "uid=group-placeholder,ou=users,dc=finnes,dc=dev" -}}
+            {{- range $spec.allowedGroups -}}
+            {{- $owners = append $owners (printf "cn=%s,%s" . "ou=groups,dc=finnes,dc=dev") -}}
+            {{- end -}}
+            {{- end -}}
+            {{- $_ := set $attributes "owner" $owners -}}
             {{- $parameters := dict "dn" $dn "attributes" $attributes -}}
             {{- if not $public -}}
             {{- $_ := set $parameters "attributeSecretRefs" (dict "oauthClientSecret" $spec.clientSecretRef) -}}
