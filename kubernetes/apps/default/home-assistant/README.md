@@ -20,15 +20,10 @@ script together.
 
 ## Home Assistant configuration
 
-Home Assistant rejects forwarded requests from proxies it does not trust. Its
-`configuration.yaml` must trust the NAS, which is the source address the router sees
-for proxied requests:
-
-```yaml
-http:
-  use_x_forwarded_for: true
-  trusted_proxies:
-    - 172.21.71.10
-```
+Home Assistant rejects forwarded requests from proxies it does not trust. Under
+Settings > System > Network, enable `X-Forwarded-For` and add the NAS, `172.21.71.10`, as
+a trusted proxy. Cilium masquerades the Gateway's requests to that address. Home
+Assistant ignores an `http:` block in `configuration.yaml` once these settings are
+managed in the UI.
 
 Set the companion app's server URL to `https://ha.home.finnes.dev`.
