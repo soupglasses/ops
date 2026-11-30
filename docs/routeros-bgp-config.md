@@ -404,3 +404,27 @@ To roll back only the printer access under Safe Mode:
 /ip/firewall/filter/remove [find where comment="ops:pancakeslicer:printer"]
 /ip/firewall/address-list/remove [find where comment~"^ops:pancakeslicer:"]
 ```
+
+## Home Assistant access
+
+The private Gateway forwards
+[Home Assistant](../kubernetes/apps/default/home-assistant/README.md) to its host on the
+trusted LAN. One accept rule ahead of the server-VLAN block permits TCP 8123 from the
+address list `nas` to the address list `home-assistant`, which holds the host's static
+lease address.
+
+After an encrypted off-device backup, apply
+[`scripts/router-home-assistant.rsc`](../scripts/router-home-assistant.rsc) under Safe
+Mode:
+
+```sh
+scp -O scripts/router-home-assistant.rsc router:ops-home-assistant.rsc
+ssh router '/import file-name=ops-home-assistant.rsc'
+```
+
+To roll back only the Home Assistant access under Safe Mode:
+
+```routeros
+/ip/firewall/filter/remove [find where comment="ops:home-assistant:http"]
+/ip/firewall/address-list/remove [find where comment~"^ops:home-assistant:"]
+```

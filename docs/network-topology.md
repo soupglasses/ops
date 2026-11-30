@@ -61,7 +61,7 @@ The forwarding policy is intentionally asymmetric:
 - replies to those connections are accepted by connection tracking;
 - the server VLAN may use the internet;
 - new server-VLAN connections to `172.21.69.0/24` are dropped, except TCP from the
-  Kubernetes node to the 3D printer;
+  Kubernetes node to the 3D printer and to Home Assistant on TCP 8123;
 - destination-NATed WAN traffic is accepted only toward the Cilium VIP.
 
 The IPv6 policy mirrors this without NAT:

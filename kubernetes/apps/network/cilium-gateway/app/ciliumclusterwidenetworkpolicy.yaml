@@ -45,3 +45,11 @@ spec:
         - ports:
             - port: "4180"
               protocol: TCP
+    - toServices:
+        - k8sService:
+            namespace: default
+            serviceName: home-assistant
+      toPorts:
+        - ports:
+            - port: "8123"
+              protocol: TCP
