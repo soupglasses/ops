@@ -41,7 +41,6 @@ class PrivateGatewayTests(unittest.TestCase):
         self.route = {
             'metadata': {'annotations': {
                 'external-dns.kubernetes.io/target': '172.21.68.11',
-                'external-dns.alpha.kubernetes.io/cloudflare-proxied': 'false',
             }},
             'spec': {
                 'parentRefs': [parent], 'hostnames': ['jellyfin.home.finnes.dev'],
@@ -73,6 +72,9 @@ class PrivateGatewayTests(unittest.TestCase):
             'print(os.environ["PUBLIC_IPV6_STATUS" if any("[" in arg for arg in sys.argv) else "PUBLIC_STATUS"] if "--insecure" in sys.argv else "Healthy", end="")\n'
         )
         curl.chmod(0o755)
+        dig = self.directory / 'dig'
+        dig.write_text('#!/usr/bin/env python3\nimport os\nprint(os.environ["DNS_ANSWER"])\n')
+        dig.chmod(0o755)
         self.environment = os.environ | {
             'PATH': str(self.directory) + ':' + os.environ['PATH'],
             'ANSIBLE_CONFIG': str(REPOSITORY / 'ansible/ansible.cfg'),
@@ -84,6 +86,7 @@ class PrivateGatewayTests(unittest.TestCase):
             'PUBLIC_STATUS': '404',
             'PUBLIC_IPV6_STATUS': '404',
             'BGP_ADVERTISEMENTS': '172.21.68.11/32 172.21.68.10/32',
+            'DNS_ANSWER': '172.21.68.11',
         }
 
     def run_playbook(self):
@@ -125,6 +128,12 @@ class PrivateGatewayTests(unittest.TestCase):
         code, output = self.run_playbook()
         self.assertNotEqual(code, 0, output)
         self.assertIn('Require both public Gateway addresses to reject', output)
+
+    def test_proxied_dns_record_is_rejected(self):
+        self.environment['DNS_ANSWER'] = '104.21.0.1\n172.67.0.1'
+        code, output = self.run_playbook()
+        self.assertNotEqual(code, 0, output)
+        self.assertIn('Require a DNS-only record', output)
 
     def test_missing_private_bgp_advertisement_is_rejected(self):
         self.environment['BGP_ADVERTISEMENTS'] = '172.21.68.10/32'
