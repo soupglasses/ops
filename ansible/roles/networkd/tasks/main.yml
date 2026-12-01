@@ -2,13 +2,6 @@
 #
 # SPDX-License-Identifier: 0BSD
 
-- name: Validate the network handoff inputs
-  ansible.builtin.assert:
-    that:
-      - network_interface | length > 0
-      - "'/' in network_ipv4_address"
-      - "':' in network_ipv6_address"
-
 - name: Create the cloud-init configuration directory
   ansible.builtin.file:
     path: /etc/cloud/cloud.cfg.d

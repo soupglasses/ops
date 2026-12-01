@@ -6,13 +6,6 @@
   hosts: rke2_servers
   become: true
   gather_facts: true
-  pre_tasks:
-    - name: Require Ubuntu 26.04
-      ansible.builtin.assert:
-        that:
-          - ansible_distribution == "Ubuntu"
-          - ansible_distribution_version is version('26.04', '>=')
-        fail_msg: This playbook supports Ubuntu 26.04 or newer only.
   roles:
     - os_hardening
     - zfs

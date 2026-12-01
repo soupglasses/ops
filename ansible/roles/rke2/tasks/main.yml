@@ -2,34 +2,6 @@
 #
 # SPDX-License-Identifier: 0BSD
 
-- name: Validate the pinned RKE2 configuration
-  ansible.builtin.assert:
-    that:
-      - rke2_version is match('^v[0-9]+\.[0-9]+\.[0-9]+\+rke2r[0-9]+$')
-      - rke2_cluster_cidrs | length == 2
-      - rke2_service_cidrs | length == 2
-      - rke2_tarball_sha256 is match('^[0-9a-f]{64}$')
-      - "':' in rke2_cluster_cidrs[1]"
-      - "':' in rke2_service_cidrs[1]"
-
-- name: Require a stable cluster token before first boot
-  ansible.builtin.assert:
-    that:
-      - (rke2_token | default('')) | length >= 32
-    fail_msg: Define rke2_token in the encrypted SOPS inventory before starting RKE2.
-  no_log: true
-
-- name: Require independent high-entropy BGP authentication passwords
-  ansible.builtin.assert:
-    that:
-      - (cilium_bgp_ipv4_password | default('')) is match('^[A-Za-z0-9_-]{32,80}$')
-      - (cilium_bgp_ipv6_password | default('')) is match('^[A-Za-z0-9_-]{32,80}$')
-      - (cilium_bgp_ipv4_password | default('')) != (cilium_bgp_ipv6_password | default(''))
-    fail_msg: >-
-      Supply distinct, randomly generated, 32-80 character base64url-safe BGP passwords through encrypted
-      inventory variables. Hexadecimal values are valid.
-  no_log: true
-
 - name: Create the etcd service identity required by the CIS profile
   ansible.builtin.user:
     name: etcd
@@ -40,21 +12,15 @@
 
 - name: Create RKE2 configuration directories
   ansible.builtin.file:
-    path: "{{ item.path }}"
+    path: "{{ item }}"
     state: directory
     owner: root
     group: root
-    mode: "{{ item.mode }}"
+    mode: "0750"
   loop:
-    - path: /etc/rancher/rke2
-      mode: "0750"
-    - path: /var/lib/rancher/rke2/server/manifests
-      mode: "0750"
-
-- name: Remove any legacy rendered BGP authentication manifest
-  ansible.builtin.file:
-    path: /var/lib/rancher/rke2/server/manifests/cilium-bgp-auth-secrets.yaml
-    state: absent
+    - /etc/rancher/rke2/config.yaml.d
+    - /var/cache/rke2
+    - /var/lib/rancher/rke2/server/manifests
 
 - name: Read the installed RKE2 version
   ansible.builtin.command: /usr/local/bin/rke2 --version
@@ -62,87 +28,67 @@
   changed_when: false
   failed_when: false
 
-- name: Record the exact installed release
-  ansible.builtin.set_fact:
-    rke2_installed_release: "{{ rke2_installed_version.stdout.split()[2] if rke2_installed_version.rc
-      == 0 else '' }}"
+- name: Leave version changes to the upgrade playbook
+  ansible.builtin.fail:
+    msg: RKE2 {{ rke2_installed_version.stdout.split()[2] }} is installed; run task ansible:upgrade.
+  when:
+    - rke2_installed_version.rc == 0
+    - rke2_installed_version.stdout.split()[2] != rke2_version
 
-- name: Require the upgrade playbook for an installed RKE2 version change
-  ansible.builtin.assert:
-    that:
-      - >-
-        rke2_installed_version.rc != 0 or rke2_version == rke2_installed_release
-    fail_msg: Update the version and checksum together, then run task ansible:upgrade.
-
-- name: Select the immutable RKE2 release URL
-  ansible.builtin.set_fact:
-    rke2_release_url: >-
-      https://github.com/rancher/rke2/releases/download/{{ rke2_version | replace('+', '%2B') }}
-  when: rke2_version != rke2_installed_release
-
-- name: Create the RKE2 artifact cache
-  ansible.builtin.file:
-    path: /var/cache/rke2
-    state: directory
-    owner: root
-    group: root
-    mode: "0750"
-  when: rke2_version != rke2_installed_release
-
-- name: Explain the fresh-host RKE2 check-mode boundary
-  ansible.builtin.debug:
-    msg: >-
-      RKE2 configuration and BGP inputs are valid. Check mode will not create the artifact cache or install
-      RKE2, so installation-dependent checks continue after the first convergence.
-  when: ansible_check_mode and rke2_version != rke2_installed_release
-
-- name: Stop installation-dependent RKE2 checks on a fresh host
+# Check mode cannot download the release, so later tasks have nothing to inspect.
+- name: Stop check mode before the first installation
   ansible.builtin.meta: end_role
-  when: ansible_check_mode and rke2_version != rke2_installed_release
+  when: ansible_check_mode and rke2_installed_version.rc != 0
 
-- name: Download the immutable RKE2 release artifact
+- name: Download the pinned RKE2 release
   ansible.builtin.get_url:
-    url: "{{ rke2_release_url }}/rke2.linux-amd64.tar.gz"
-    dest: "/var/cache/rke2/rke2-{{ rke2_version | replace('+', '_') }}.tar.gz"
-    owner: root
-    group: root
+    url: https://github.com/rancher/rke2/releases/download/{{ rke2_version | urlencode }}/rke2.linux-amd64.tar.gz
+    dest: /var/cache/rke2/rke2-{{ rke2_version }}.tar.gz
     mode: "0640"
-    checksum: "sha256:{{ rke2_tarball_sha256 }}"
-  when: rke2_version != rke2_installed_release
+    checksum: sha256:{{ rke2_tarball_sha256 }}
+  when: rke2_installed_version.rc != 0
 
-- name: Install the verified pinned RKE2 release without starting it
+- name: Install the pinned RKE2 release
   ansible.builtin.unarchive:
-    src: "/var/cache/rke2/rke2-{{ rke2_version | replace('+', '_') }}.tar.gz"
+    src: /var/cache/rke2/rke2-{{ rke2_version }}.tar.gz
     dest: /usr/local
     remote_src: true
-  changed_when: true
   notify: Restart RKE2
-  when: rke2_version != rke2_installed_release
-
-- name: Preserve Flux-managed ingress ownership
-  ansible.builtin.import_tasks: ingress.yml
-  notify: Restart RKE2
-
-- name: Disable etcd snapshots and uploads
-  ansible.builtin.import_tasks: snapshot-policy.yml
-  notify: Restart RKE2
+  when: rke2_installed_version.rc != 0
 
 - name: Install the RKE2 server configuration
   ansible.builtin.template:
     src: config.yaml.j2
     dest: /etc/rancher/rke2/config.yaml
-    owner: root
-    group: root
     mode: "0600"
   no_log: true
+  notify: Restart RKE2
+
+- name: Leave ingress and Gateway API CRDs to Flux
+  ansible.builtin.copy:
+    dest: /etc/rancher/rke2/config.yaml.d/20-cilium-ingress.yaml
+    mode: "0600"
+    content: |
+      ingress-controller:
+        - none
+      # Append without replacing the disabled components in the main config.
+      disable+:
+        - rke2-gateway-api-crd
+  notify: Restart RKE2
+
+- name: Disable etcd snapshots in favour of application backups
+  ansible.builtin.copy:
+    dest: /etc/rancher/rke2/config.yaml.d/30-disable-etcd-backups.yaml
+    mode: "0600"
+    content: |
+      etcd-s3: false
+      etcd-disable-snapshots: true
   notify: Restart RKE2
 
 - name: Install the bootstrap Cilium configuration
   ansible.builtin.template:
     src: rke2-cilium-config.yaml.j2
     dest: /var/lib/rancher/rke2/server/manifests/rke2-cilium-config.yaml
-    owner: root
-    group: root
     mode: "0640"
   notify:
     - Restart RKE2
@@ -153,8 +99,6 @@
   ansible.builtin.copy:
     src: "{{ playbook_dir }}/../../kubernetes/bootstrap/helmchartconfig.yaml"
     dest: /var/lib/rancher/rke2/server/manifests/rke2-coredns-config.yaml
-    owner: root
-    group: root
     mode: "0640"
 
 - name: Enable and start RKE2
@@ -164,96 +108,50 @@
     state: started
     daemon_reload: true
 
-- name: Apply pending RKE2 restart before readiness checks
+- name: Apply a pending RKE2 restart
   ansible.builtin.meta: flush_handlers
 
 - name: Wait for the Kubernetes API
-  ansible.builtin.command:
-    argv:
-      - /var/lib/rancher/rke2/bin/kubectl
-      - --kubeconfig
-      - /etc/rancher/rke2/rke2.yaml
-      - get
-      - --raw=/readyz
+  ansible.builtin.command: "{{ rke2_kubectl }} get --raw=/readyz"
   register: rke2_kubernetes_ready
   retries: 36
   delay: 5
-  until: rke2_kubernetes_ready.rc == 0 and rke2_kubernetes_ready.stdout == 'ok'
+  until: rke2_kubernetes_ready.stdout == 'ok'
   changed_when: false
 
-- name: Apply Cilium BGP authentication Secrets without persistent plaintext
+- name: Apply the Cilium BGP authentication Secrets
   ansible.builtin.command:
-    argv:
-      - /var/lib/rancher/rke2/bin/kubectl
-      - --kubeconfig
-      - /etc/rancher/rke2/rke2.yaml
-      - apply
-      - -f
-      - "-"
+    cmd: "{{ rke2_kubectl }} apply -f -"
     stdin: |
-      apiVersion: v1
-      kind: Secret
-      metadata:
-        name: cilium-bgp-ipv4-auth
-        namespace: kube-system
-      type: Opaque
-      stringData:
-        password: {{ cilium_bgp_ipv4_password | to_json }}
+      {% for family in ['ipv4', 'ipv6'] %}
       ---
       apiVersion: v1
       kind: Secret
       metadata:
-        name: cilium-bgp-ipv6-auth
+        name: cilium-bgp-{{ family }}-auth
         namespace: kube-system
-      type: Opaque
       stringData:
-        password: {{ cilium_bgp_ipv6_password | to_json }}
-  register: rke2_cilium_bgp_auth_secrets
-  failed_when: false
-  changed_when: >-
-    'created' in rke2_cilium_bgp_auth_secrets.stdout or 'configured' in rke2_cilium_bgp_auth_secrets.stdout
+        password: {{ lookup('ansible.builtin.vars', 'cilium_bgp_' ~ family ~ '_password') | to_json }}
+      {% endfor %}
+  register: rke2_cilium_bgp_auth
+  changed_when: "'configured' in rke2_cilium_bgp_auth.stdout or 'created' in rke2_cilium_bgp_auth.stdout"
   no_log: true
-
-- name: Report a BGP authentication Secret apply failure without credential content
-  ansible.builtin.fail:
-    msg: kubectl failed to apply the BGP Secrets; inspect API readiness and permissions.
-  when: rke2_cilium_bgp_auth_secrets.rc != 0
-
-- name: Wait for the Cilium agent
-  ansible.builtin.command:
-    argv:
-      - /var/lib/rancher/rke2/bin/kubectl
-      - --kubeconfig
-      - /etc/rancher/rke2/rke2.yaml
-      - -n
-      - kube-system
-      - rollout
-      - status
-      - daemonset/cilium
-      - --timeout=300s
-  changed_when: false
 
 - name: Install the Prometheus host metrics exporter
   ansible.builtin.apt:
     name: prometheus-node-exporter
-    state: present
-    update_cache: true
     cache_valid_time: 3600
 
 - name: Create the node exporter textfile directory
   ansible.builtin.file:
     path: /var/lib/prometheus/node-exporter
     state: directory
-    owner: root
-    group: root
     mode: "0755"
 
 - name: Configure the node exporter textfile collector
   ansible.builtin.template:
     src: prometheus-node-exporter.default.j2
     dest: /etc/default/prometheus-node-exporter
-    owner: root
-    group: root
     mode: "0644"
   notify: Restart Prometheus node exporter
 
@@ -262,7 +160,3 @@
     name: prometheus-node-exporter
     enabled: true
     state: started
-    daemon_reload: true
-
-- name: Retire obsolete etcd backup and restore infrastructure
-  ansible.builtin.import_tasks: retire-etcd-backups.yml

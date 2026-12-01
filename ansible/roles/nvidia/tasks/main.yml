@@ -2,43 +2,13 @@
 #
 # SPDX-License-Identifier: 0BSD
 
-- name: Install NVIDIA build and discovery prerequisites
-  ansible.builtin.apt:
-    name:
-      - linux-headers-generic
-      - ubuntu-drivers-common
-    state: present
-    update_cache: true
-    cache_valid_time: 3600
-
-- name: List supported server GPU drivers
-  ansible.builtin.command: ubuntu-drivers list --gpgpu
-  register: nvidia_supported_drivers
-  changed_when: false
-  failed_when: false
-
-- name: Show supported NVIDIA driver packages
-  ansible.builtin.debug:
-    var: nvidia_supported_drivers.stdout_lines
-
-- name: Refuse an unsupported selected NVIDIA driver series
-  vars:
-    # Lines read "nvidia-driver-<series>, (kernel modules provided by ...)".
-    nvidia_supported_packages: >-
-      {{ nvidia_supported_drivers.stdout_lines | map('split', ',') | map('first') }}
-  ansible.builtin.assert:
-    that:
-      - ('nvidia-driver-' ~ nvidia_driver_series) in nvidia_supported_packages
-    fail_msg: Select a series printed by `ubuntu-drivers list --gpgpu`, such as 595-server-open.
-  when: nvidia_driver_series | length > 0
-
 # The packages `ubuntu-drivers install --gpgpu` selects: signed prebuilt modules and the headless userspace.
 - name: Install the selected NVIDIA driver
   ansible.builtin.apt:
     name:
       - linux-modules-nvidia-{{ nvidia_driver_series }}-generic
       - nvidia-headless-no-dkms-{{ nvidia_driver_series }}
-    state: present
+    cache_valid_time: 3600
   when: nvidia_driver_series | length > 0
 
 - name: Add the NVIDIA Container Toolkit repository
@@ -54,7 +24,6 @@
 - name: Install the NVIDIA Container Toolkit
   ansible.builtin.apt:
     name: nvidia-container-toolkit
-    state: present
     update_cache: "{{ nvidia_toolkit_repository is changed }}"
   notify: Restart RKE2
   when: nvidia_driver_series | length > 0

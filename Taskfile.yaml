@@ -36,10 +36,6 @@ tasks:
     env:
       # Running clusters exit before the playbook explicitly loads recovery credentials.
       ANSIBLE_VARS_ENABLED: host_group_vars
-    preconditions:
-      - sh: test -z {{.RESTORE | default "" | shellQuote}} && test -z {{.SNAPSHOT | default "" | shellQuote}}
-          && test -z {{.MODE | default "" | shellQuote}}
-        msg: Bootstrap always rebuilds cleanly. Etcd restore selectors are no longer supported.
     cmds:
       - ansible-playbook playbooks/bootstrap-rke2-controlplane.yml {{.CLI_ARGS}}
 

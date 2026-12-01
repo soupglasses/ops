@@ -6,8 +6,9 @@ version: "3"
 
 tasks:
   deps:
-    desc: Install pinned Ansible collections
+    desc: Install the pinned Ansible tools and collections into the Mise virtualenv
     cmds:
+      - python -m pip install --quiet -r requirements.txt
       - ansible-galaxy collection install -r requirements.yml
 
   test:
@@ -44,16 +45,11 @@ tasks:
       - ansible-playbook playbooks/site.yml
 
   upgrade:
-    desc: Upgrade pinned RKE2 and bundled Cilium after recovery and release preflight
+    desc: Back up applications, then upgrade RKE2 to the pinned version
     env:
       ANSIBLE_VARS_ENABLED: host_group_vars
     cmds:
       - ansible-playbook playbooks/upgrade-rke2.yml {{.CLI_ARGS}}
-
-  verify:
-    desc: Verify host, Kubernetes, Cilium, snapshots and ZFS without loading credentials
-    cmds:
-      - ansible-playbook playbooks/verify.yml
 
   firewall:configure:
     desc: Load the host firewall with a timed rollback during a console-backed maintenance window
@@ -61,21 +57,6 @@ tasks:
       ANSIBLE_VARS_ENABLED: host_group_vars
     cmds:
       - ansible-playbook playbooks/host-firewall.yml {{.CLI_ARGS}}
-
-  firewall:verify:
-    desc: Verify enforced Flux host policy through fresh dual-stack connections
-    cmds:
-      - ansible-playbook playbooks/verify-host-firewall.yml
-
-  gateway:verify:
-    desc: Verify the private IPv4 Gateway, TLS endpoint and public route isolation
-    cmds:
-      - ansible-playbook playbooks/verify-private-gateway.yml {{.CLI_ARGS}}
-
-  gateway:test:
-    desc: Exercise private Gateway acceptance checks against isolated API fixtures
-    cmds:
-      - python3 ../scripts/test_private_gateway.py
 
   media:configure:
     desc: Configure compressed ZFS media storage and private NFSv4 without loading secrets

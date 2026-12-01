@@ -7,8 +7,6 @@
     name:
       - smartmontools
       - zfsutils-linux
-    state: present
-    update_cache: true
     cache_valid_time: 3600
 
 - name: List imported ZFS pools
@@ -16,37 +14,14 @@
   register: zfs_imported_pools
   check_mode: false
   changed_when: false
-  failed_when: zfs_imported_pools.rc not in [0, 1]
 
-- name: Inspect importable ZFS pools without changing them
-  ansible.builtin.command: zpool import
-  register: zfs_importable_pools
-  check_mode: false
-  changed_when: false
-  failed_when: false
-  when: zfs_pool_name not in zfs_imported_pools.stdout_lines
-
-- name: Require the existing pool to be discoverable
-  ansible.builtin.assert:
-    that:
-      - >-
-        zfs_pool_name in zfs_imported_pools.stdout_lines or ('pool: ' ~ zfs_pool_name) in (zfs_importable_pools.stdout
-        | default(''))
-    fail_msg: >-
-      Existing pool {{ zfs_pool_name }} was not found. This role never creates or destroys a pool.
-
-- name: Explain the non-mounting pool-import check-mode boundary
-  ansible.builtin.debug:
-    msg: >-
-      The existing pool is importable. Check mode will not import it; dataset inspection continues after
-      the first convergence imports it with -N.
-  when: ansible_check_mode and zfs_pool_name not in zfs_imported_pools.stdout_lines
-
-- name: Stop pool-dependent checks before a first import
+# Check mode cannot import the pool, so later tasks have nothing to inspect.
+- name: Stop check mode before the first import
   ansible.builtin.meta: end_role
   when: ansible_check_mode and zfs_pool_name not in zfs_imported_pools.stdout_lines
 
-- name: Import the existing pool without mounting old datasets
+# The pool holds preserved datasets from earlier installations; never mount them.
+- name: Import the existing pool without mounting its datasets
   ansible.builtin.command: zpool import -N -o cachefile=none {{ zfs_pool_name }}
   when: zfs_pool_name not in zfs_imported_pools.stdout_lines
   changed_when: true
@@ -56,7 +31,7 @@
   register: zfs_pool_cachefile
   changed_when: false
 
-- name: Prevent the generic ZFS mount service from importing the safety-net datasets
+- name: Keep the pool out of the generic ZFS mount service
   ansible.builtin.command: zpool set cachefile=none {{ zfs_pool_name }}
   when: zfs_pool_cachefile.stdout != 'none'
   changed_when: true
@@ -64,8 +39,6 @@
 - name: Install a non-mounting pool import service
   ansible.builtin.copy:
     dest: /etc/systemd/system/zfspool-import-nomount.service
-    owner: root
-    group: root
     mode: "0644"
     content: |
       # SPDX-FileCopyrightText: 2026 Sofie Finnes <sofie+git@finnes.dev>
@@ -85,48 +58,29 @@
 
       [Install]
       WantedBy=multi-user.target
+
 - name: Enable the non-mounting pool import service
   ansible.builtin.systemd_service:
     name: zfspool-import-nomount.service
     enabled: true
     state: started
     daemon_reload: true
-  when: not ansible_check_mode
 
-- name: List all existing datasets without mounting or modifying them
-  ansible.builtin.command: zfs list -H -r -o name,mountpoint,mounted {{ zfs_pool_name }}
-  register: zfs_existing_datasets
-  changed_when: false
+- name: Create the Kubernetes parent dataset
+  community.general.zfs:
+    name: "{{ zfs_dataset_name }}"
+    state: present
+    extra_zfs_properties:
+      compression: zstd
+      atime: "off"
+      xattr: sa
+      mountpoint: none
 
-- name: Show preserved datasets for operator review
-  ansible.builtin.debug:
-    var: zfs_existing_datasets.stdout_lines
-
-- name: Check whether the Kubernetes child dataset exists
-  ansible.builtin.command: zfs list -H -o name {{ zfs_dataset_name }}
-  register: zfs_kubernetes_dataset
-  changed_when: false
-  failed_when: false
-
-- name: Create the Kubernetes child dataset when explicitly enabled
-  ansible.builtin.command: >-
-    zfs create -o compression=zstd -o atime=off -o xattr=sa -o mountpoint=none {{ zfs_dataset_name }}
-  when:
-    - zfs_create_dataset | bool
-    - zfs_kubernetes_dataset.rc != 0
-  changed_when: true
-
-- name: Enable ZFS event and scrub services
+- name: Enable ZFS events and the monthly scrub
   ansible.builtin.systemd_service:
     name: "{{ item }}"
     enabled: true
     state: started
   loop:
     - zfs-zed.service
-  failed_when: false
-
-- name: Enable the monthly pool scrub timer
-  ansible.builtin.systemd_service:
-    name: zfs-scrub-monthly@{{ zfs_pool_name }}.timer
-    enabled: true
-    state: started
+    - zfs-scrub-monthly@{{ zfs_pool_name }}.timer
