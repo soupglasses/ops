@@ -19,3 +19,5 @@ spec:
     - ou=system,dc=finnes,dc=dev
     - ou=groups,dc=finnes,dc=dev
     - ou=clients,ou=oauth,dc=finnes,dc=dev
+  unprefixedNamespaces:
+    - default
