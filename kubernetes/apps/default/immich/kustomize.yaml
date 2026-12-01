@@ -33,6 +33,14 @@ spec:
       kind: Deployment
       name: immich-server
       namespace: *namespace
+    - apiVersion: ops.finnes.dev/v1alpha1
+      kind: GroupOfNames
+      name: immich-user-group
+      namespace: *namespace
+    - apiVersion: ops.finnes.dev/v1alpha1
+      kind: OAuth2Client
+      name: *app
+      namespace: *namespace
   sourceRef:
     kind: GitRepository
     name: flux-system

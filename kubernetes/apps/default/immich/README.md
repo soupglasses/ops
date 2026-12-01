@@ -20,7 +20,7 @@ through the generated ConfigMap name.
 
 Accounts come from Canaille. `app/oauth2client.yaml` registers a public client, so no
 secret exists, and Immich creates each account at its first sign-in. Members of
-`immich.user` and `admin` may sign in; Immich makes members of the directory's
+`default.immich.user` and `admin` may sign in; Immich makes members of the directory's
 `admin` group administrators and re-applies that at every sign-in. Password login and
 the first-start administrator sign-up are disabled. Manage membership in Canaille.
 

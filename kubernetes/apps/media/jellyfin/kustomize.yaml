@@ -28,6 +28,18 @@ spec:
       kind: Deployment
       name: jellyfin
       namespace: media
+    - apiVersion: ops.finnes.dev/v1alpha1
+      kind: GroupOfNames
+      name: jellyfin-user-group
+      namespace: media
+    - apiVersion: ops.finnes.dev/v1alpha1
+      kind: GroupOfNames
+      name: jellyfin-admin-group
+      namespace: media
+    - apiVersion: ops.finnes.dev/v1alpha1
+      kind: ServiceAccount
+      name: jellyfin-bind
+      namespace: media
   interval: 10m
   retryInterval: 2m
   timeout: 10m

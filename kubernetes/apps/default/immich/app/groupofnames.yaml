@@ -6,5 +6,5 @@ kind: GroupOfNames
 metadata:
   name: immich-user-group
 spec:
-  cn: immich.user
+  cn: default.immich.user
   description: Users permitted to sign in to Immich
