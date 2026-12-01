@@ -82,8 +82,11 @@ The ZFS role imports the existing pool without mounting legacy datasets and crea
 only the isolated `zfspool/k8s` parent when enabled. It never destroys a pool or adopts
 old PVC datasets. Preserve those datasets until recovery is proven independently.
 
-The GPU package remains opt-in after checking `ubuntu-drivers list --gpgpu` and
-matching Ubuntu support. Applications and device plugins remain Flux-owned.
+The NVIDIA role installs the driver series selected in `nvidia_driver_series`, checked
+against `ubuntu-drivers list --gpgpu`, and the
+[NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html).
+Installing the toolkit restarts RKE2, which then registers the `nvidia` runtime used by
+the `nvidia` RuntimeClass. Applications and device plugins remain Flux-owned.
 
 Start with the [step-by-step bootstrap guide](../docs/cluster-bootstrap.md).
 
