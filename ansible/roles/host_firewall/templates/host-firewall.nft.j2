@@ -35,7 +35,7 @@ table inet host_firewall {
     iifname "lo" accept
     ct state established,related accept
 
-    # Cilium marks Gateway and DNS proxy traffic 0x200 and excludes it from conntrack.
+    # Cilium marks L7 and DNS proxy traffic 0x200 and excludes it from conntrack.
     meta mark & 0x00000f00 == 0x00000200 accept
 
     icmp type { destination-unreachable, time-exceeded, parameter-problem, echo-request } accept

@@ -3,16 +3,34 @@
 # SPDX-License-Identifier: MIT
 
 apiVersion: cilium.io/v2
-kind: CiliumClusterwideNetworkPolicy
+kind: CiliumNetworkPolicy
 metadata:
-  name: public-gateway-backends
+  name: envoy-proxy
 spec:
-  description: Restrict the ingress proxy to the published HTTP backends.
+  description: Restrict the Gateway proxies to their control plane and the published HTTP backends.
   endpointSelector:
-    matchExpressions:
-      - key: reserved:ingress
-        operator: Exists
+    matchLabels:
+      app.kubernetes.io/component: proxy
+      app.kubernetes.io/managed-by: envoy-gateway
   egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            control-plane: envoy-gateway
+            app.kubernetes.io/instance: envoy-gateway
+      toPorts:
+        - ports:
+            - port: "18000"
+              protocol: TCP
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: identity

@@ -18,7 +18,7 @@ The home cluster is one Ubuntu 26.04 server. Maintenance and reboot cause downti
 The host role and upgrade playbook maintain a non-secret
 `/etc/rancher/rke2/config.yaml.d/20-cilium-ingress.yaml` drop-in with
 `ingress-controller: [none]`. RKE2 1.36 otherwise selects Traefik when no
-ingress-nginx HelmChart exists, including clusters already using Cilium Gateway.
+ingress-nginx HelmChart exists, including clusters already using another Gateway API controller.
 This preserves Flux-managed ingress without rereading or rewriting credentials
 during maintenance. See [RKE2 ingress selection](https://github.com/rancher/rke2/blob/v1.36.4%2Brke2r1/pkg/bootstrap/bootstrap.go).
 
@@ -26,7 +26,7 @@ The same drop-in appends `rke2-gateway-api-crd` to RKE2's disabled components.
 Gateway API CRDs belong to Flux. RKE2's bundled chart otherwise takes Helm ownership
 and can replace the declared schemas during a node upgrade. Its CRDs carry
 `helm.sh/resource-policy: keep`, so disabling an already-installed chart preserves
-the CRDs and their objects; reconcile `network/cilium-gateway-api-crds` afterward
+the CRDs and their objects; reconcile `network/gateway-api-crds` afterward
 to restore the Git-declared bundle.
 If the bundled `safe-upgrades.gateway.networking.k8s.io` admission policy and
 binding remain, remove those Helm-owned guards before reconciling. They reject
@@ -110,12 +110,9 @@ The import task streams these encrypted sources through SSH into namespace
 
 Both imports must report created, configured or unchanged before bootstrap.
 Keep shell tracing disabled while importing credentials. Bootstrap requires both
-Secrets and the bundled snapshot controller. It installs the committed Gateway API
-CRDs, waits for them to become established, and restarts the Cilium operator before
-applying the Flux synchronization configuration. Cilium 1.19 discovers these CRDs
-at operator startup, so the restart is required on a clean cluster where Cilium
-starts before Flux. Subsequent CRD management belongs to Flux. Ordinary
-`task flux:reconcile` does not restart the operator.
+Secrets and the bundled snapshot controller before applying the Flux
+synchronization configuration. Flux then installs the Gateway API CRDs before Envoy
+Gateway and the Gateways.
 
 For a fresh control plane with application backups, follow [clean recovery](cluster-bootstrap.md).
 
@@ -302,13 +299,10 @@ forcing eviction would unnecessarily stop applications or discard ephemeral data
 Expect API and network downtime and keep console access throughout maintenance.
 Run only one maintenance process; do not change Cilium configuration concurrently.
 
-Before setting `rke2_upgrade_reviewed=true`, inspect the bundled Cilium version and
-Gateway API requirements, chart value changes, deprecated APIs, and the target
-Kubernetes compatibility matrix. A grouped Renovate PR does not prove compatibility.
-Gateway CRDs deploy through Flux as soon as merged; RKE2 changes only during explicit
-maintenance. Split the proposal or stage compatible CRDs first if the current and
-target Cilium cannot both support the proposed CRDs. Never merge an incompatible
-Gateway change while waiting to upgrade the node.
+Before setting `rke2_upgrade_reviewed=true`, inspect the bundled Cilium version,
+chart value changes, deprecated APIs, and the target Kubernetes compatibility
+matrix. A grouped Renovate PR does not prove compatibility. RKE2 changes only during
+explicit maintenance.
 
 When bundled Cilium changes, follow its
 [upgrade guide](https://docs.cilium.io/en/stable/operations/upgrade/):
@@ -317,7 +311,7 @@ When bundled Cilium changes, follow its
    current minor before crossing to the next. Select an intermediate RKE2 release
    carrying that patch if needed; do not replace RKE2's managed Cilium release.
 2. Review version-specific notes and preserve the installed `HelmChartConfig`
-   settings, including dual-stack routing, BGP, host firewall and Gateway API.
+   settings, including dual-stack routing, BGP and host firewall.
    Review `upgradeCompatibility` for the original installed Cilium minor; make any
    needed values change through the managed host configuration before maintenance.
 3. Run the target version's documented Cilium preflight with the actual API endpoint
@@ -361,8 +355,8 @@ Keep Cilium managed by RKE2 and advance it with a compatible bundled release.
 
 The inventory checksum matches the release's `sha256sum-amd64.txt` and GitHub
 artifact digest. Renovate updates the version and checksum together in a reviewed
-platform proposal. The validation schema follows bundled Cilium automatically. Check Cilium/Gateway
-API compatibility before merging. See [dependency updates](dependency-updates.md).
+platform proposal. The validation schema follows bundled Cilium automatically. Check Cilium
+compatibility before merging. See [dependency updates](dependency-updates.md).
 A changed inventory pin does not upgrade an installed node through normal convergence.
 
 Etcd backup and restore infrastructure is retired. Native snapshots and uploads are

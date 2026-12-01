@@ -10,7 +10,7 @@
     group: root
     mode: "0750"
 
-- name: Keep ingress and Gateway API ownership with Cilium and Flux
+- name: Keep ingress and Gateway API ownership with Flux
   ansible.builtin.copy:
     dest: /etc/rancher/rke2/config.yaml.d/20-cilium-ingress.yaml
     owner: root

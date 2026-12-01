@@ -14,14 +14,17 @@ only trusted LAN `172.21.69.0/24`, VPN `172.21.70.0/24`, and NAS
 `172.21.71.10/32` to TCP 443. Other traffic to the private VIP is denied.
 
 BGP provides reachability; source restrictions and firewall rules enforce private
-access. The Gateway has its own class, IPv4-only Service and HTTPS listener. Only
+access. The Gateway has its own EnvoyProxy settings, IPv4-only Service and HTTPS
+listener. Only
 routes from `media` and `default` can attach; PancakeSlicer uses the same Gateway at
 `https://pancake.home.finnes.dev`. Its Service repeats the trusted source ranges and
-allocates no NodePorts. Neither public Gateway address serves Jellyfin. Shared
-Cilium proxy egress permits Jellyfin's backend port, while route attachment and
-frontend restrictions determine which listener and clients can reach it.
+allocates no NodePorts. Neither public Gateway address serves Jellyfin. The shared
+[proxy egress policy](../envoy-gateway/README.md#policy) permits Jellyfin's backend
+port, while route attachment and frontend restrictions determine which listener and
+clients can reach it.
 
-ExternalDNS publishes a DNS-only A record containing the private address. DNS01
+ExternalDNS publishes a DNS-only A record containing the private address, which it
+reads from the Gateway's status, so routes need no target annotation. DNS01
 certificate issuance needs no public listener. Publishing a private A record
 reveals the address, but does not make it publicly routable. Keep Cloudflare
 proxying disabled and never inherit the public Gateway's WAN target annotation.
@@ -52,7 +55,8 @@ task ansible:gateway:verify
 ```
 
 The read-only live check validates the generated Service's source ranges,
-IPv4-only address, disabled NodePorts, BGP class and selection label, exclusive
+IPv4-only address, disabled NodePorts, BGP class and selection label, the Gateway's
+published address, exclusive
 route attachment, BGP advertisements, trusted TLS and Jellyfin health. It requires
 both public IPv4 and IPv6 Gateway addresses to reject Jellyfin's hostname. Run it
 after Cilium or router maintenance as well as initial deployment. A healthy
@@ -68,9 +72,7 @@ itself.
 
 If reachability fails, inspect the Cilium advertised routes and RouterOS received
 route, exact-prefix filter and firewall counters. Revert faulty settings through
-Git and retain router rollback access during changes. Do not enable global
-Gateway host networking: Cilium 1.19.6 cannot select it per GatewayClass and it
-would replace the public LoadBalancer mode.
+Git and retain router rollback access during changes.
 
 References: [Cilium 1.19.6 BGP advertisements](https://github.com/cilium/cilium/blob/v1.19.6/Documentation/network/bgp-control-plane/bgp-control-plane-configuration.rst),
-[GatewayClass API](https://github.com/cilium/cilium/blob/v1.19.6/pkg/k8s/apis/cilium.io/v2alpha1/gatewayclassconfig_types.go).
+[Envoy Gateway Kubernetes service settings](https://gateway.envoyproxy.io/docs/api/extension_types/#kubernetesservicespec).

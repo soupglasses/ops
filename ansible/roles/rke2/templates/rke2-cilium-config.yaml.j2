@@ -40,15 +40,6 @@ spec:
       algorithm: maglev
       mode: snat
     l7Proxy: true
-    gatewayAPI:
-      enabled: true
-      externalTrafficPolicy: Cluster
-      # Offers HTTP/2 to clients, which load many small files, such as Immich
-      # thumbnails, over one connection. Backends keep HTTP/1.1.
-      enableAlpn: true
-      xffNumTrustedHops: 0
-      hostNetwork:
-        enabled: false
     envoy:
       enabled: true
     hubble:

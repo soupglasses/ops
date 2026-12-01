@@ -11,7 +11,7 @@ spec:
   path: ./kubernetes/apps/default/home-assistant/app
   targetNamespace: *namespace
   dependsOn:
-    - name: cilium-private-gateway
+    - name: private-gateway
       namespace: network
   commonMetadata:
     labels:

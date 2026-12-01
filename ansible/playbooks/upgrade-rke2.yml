@@ -120,8 +120,8 @@
         that:
           - rke2_upgrade_reviewed | default(false) | bool
         fail_msg: >-
-          Read the RKE2 and Kubernetes urgent upgrade notes and review bundled Cilium/Gateway API compatibility,
-          then set rke2_upgrade_reviewed=true. See docs/rke2-operations.md.
+          Read the RKE2 and Kubernetes urgent upgrade notes and review bundled Cilium compatibility, then
+          set rke2_upgrade_reviewed=true. See docs/rke2-operations.md.
 
     - name: Create the RKE2 artifact cache
       ansible.builtin.file:

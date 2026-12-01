@@ -5,15 +5,15 @@
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: cilium-private-gateway
+  name: private-gateway
   namespace: network
 spec:
   dependsOn:
-    - name: cilium-gateway-api-crds
+    - name: envoy-gateway
       namespace: network
     - name: cloudflare-issuers
       namespace: cert-manager
-  path: ./kubernetes/apps/network/cilium-private-gateway/app
+  path: ./kubernetes/apps/network/private-gateway/app
   sourceRef:
     kind: GitRepository
     name: flux-system

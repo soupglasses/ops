@@ -11,8 +11,9 @@ components:
   - ../../components/privileged
 resources:
   - ./cilium-bgp/kustomize.yaml
-  - ./cilium-gateway/kustomize.yaml
-  - ./cilium-private-gateway/kustomize.yaml
+  - ./envoy-gateway/kustomize.yaml
+  - ./public-gateway/kustomize.yaml
+  - ./private-gateway/kustomize.yaml
   - ./cilium-host-policy/kustomize.yaml
   - ./external-dns/kustomize.yaml
   - ./tailscale-operator/kustomize.yaml

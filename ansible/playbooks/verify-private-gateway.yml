@@ -18,8 +18,7 @@
   tasks:
     - name: Read the generated private Gateway Service
       ansible.builtin.command:
-        argv: "{{ kubectl_argv + ['-n', 'network', 'get', 'service/cilium-gateway-private', '-o', 'json']
-          }}"
+        argv: "{{ kubectl_argv + ['-n', 'network', 'get', 'service/private', '-o', 'json'] }}"
       register: private_gateway_service
       changed_when: false
 
@@ -39,6 +38,17 @@
         private_service: "{{ private_gateway_service.stdout | from_json }}"
         private_gateway_sources: [172.21.69.0/24, 172.21.70.0/24, 172.21.71.10/32]
 
+    - name: Read the private Gateway
+      ansible.builtin.command:
+        argv: "{{ kubectl_argv + ['-n', 'network', 'get', 'gateway/private', '-o', 'json'] }}"
+      register: private_gateway
+      changed_when: false
+
+    - name: Require the Gateway to publish only the private address for DNS
+      ansible.builtin.assert:
+        that:
+          - (private_gateway.stdout | from_json).status.addresses | map(attribute='value') | list == [private_gateway_address]
+
     - name: Read the Jellyfin route
       ansible.builtin.command:
         argv: "{{ kubectl_argv + ['-n', 'media', 'get', 'httproute/jellyfin', '-o', 'json'] }}"
@@ -53,7 +63,6 @@
           - private_route.spec.parentRefs[0].namespace == 'network'
           - private_route.spec.parentRefs[0].sectionName == 'https'
           - private_route.spec.hostnames == [private_gateway_hostname]
-          - private_route.metadata.annotations['external-dns.kubernetes.io/target'] == private_gateway_address
           - private_parent.conditions | selectattr('type', 'equalto', 'Accepted') | map(attribute='status')
             | list == ['True']
           - private_parent.conditions | selectattr('type', 'equalto', 'ResolvedRefs') | map(attribute='status')

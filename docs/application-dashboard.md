@@ -31,7 +31,7 @@ Shared pods and PVCs are counted once. Logs include entries from any selected ap
 The HTTP access view matches requests to those apps' current pod IPs using the
 Gateway's upstream address. It preserves method, host, status, latency and gateway
 fields. Requests to previous pods or rejected before backend selection remain
-searchable under the `cilium-envoy` app in `kube-system`. Reload the dashboard to
+searchable under the `envoy` app in `network`. Reload the dashboard to
 discover newly created apps or replacement backend addresses.
 
 Backups are matched through the PVCs mounted by the selected apps and each ReplicationSource's

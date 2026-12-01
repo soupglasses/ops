@@ -37,11 +37,9 @@ class PrivateGatewayTests(unittest.TestCase):
             },
             'status': {'loadBalancer': {'ingress': [{'ip': '172.21.68.11'}]}},
         }
+        self.gateway = {'status': {'addresses': [{'type': 'IPAddress', 'value': '172.21.68.11'}]}}
         parent = {'name': 'private', 'namespace': 'network', 'sectionName': 'https'}
         self.route = {
-            'metadata': {'annotations': {
-                'external-dns.kubernetes.io/target': '172.21.68.11',
-            }},
             'spec': {
                 'parentRefs': [parent], 'hostnames': ['jellyfin.home.finnes.dev'],
             },
@@ -59,8 +57,10 @@ class PrivateGatewayTests(unittest.TestCase):
         self.kubectl.write_text(
             '#!/usr/bin/env python3\nimport os, pathlib, sys\n'
             'root = pathlib.Path(os.environ["GATEWAY_FIXTURE"])\n'
-            'if "service/cilium-gateway-private" in sys.argv:\n'
+            'if "service/private" in sys.argv:\n'
             '    print((root / "service.json").read_text())\n'
+            'elif "gateway/private" in sys.argv:\n'
+            '    print((root / "gateway.json").read_text())\n'
             'elif "httproute/jellyfin" in sys.argv:\n'
             '    print((root / "route.json").read_text())\n'
             'else:\n    print(os.environ["BGP_ADVERTISEMENTS"], end="")\n'
@@ -91,6 +91,7 @@ class PrivateGatewayTests(unittest.TestCase):
 
     def run_playbook(self):
         (self.directory / 'service.json').write_text(json.dumps(self.service))
+        (self.directory / 'gateway.json').write_text(json.dumps(self.gateway))
         (self.directory / 'route.json').write_text(json.dumps(self.route))
         result = subprocess.run(
             [ANSIBLE, '-i', str(self.inventory),
@@ -134,6 +135,12 @@ class PrivateGatewayTests(unittest.TestCase):
         code, output = self.run_playbook()
         self.assertNotEqual(code, 0, output)
         self.assertIn('Require a DNS-only record', output)
+
+    def test_public_gateway_address_is_rejected(self):
+        self.gateway['status']['addresses'].append({'type': 'IPAddress', 'value': '172.21.68.10'})
+        code, output = self.run_playbook()
+        self.assertNotEqual(code, 0, output)
+        self.assertIn('Require the Gateway to publish only the private address', output)
 
     def test_missing_private_bgp_advertisement_is_rejected(self):
         self.environment['BGP_ADVERTISEMENTS'] = '172.21.68.10/32'

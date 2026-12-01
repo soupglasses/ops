@@ -10,7 +10,16 @@ spec:
     matchLabels:
       app.kubernetes.io/name: pancakeslicer
   ingress:
-    - fromEntities: [ingress, host]
+    - fromEntities: [host]
+      toPorts:
+        - ports:
+            - port: "4180"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: network
+            k8s:app.kubernetes.io/component: proxy
+            k8s:app.kubernetes.io/managed-by: envoy-gateway
       toPorts:
         - ports:
             - port: "4180"
@@ -29,14 +38,14 @@ spec:
           rules:
             dns:
               - matchPattern: "*"
-    # The Gateway checks a request to auth.${DOMAIN} against egress to its backend.
+    # Sign-in reaches auth.${DOMAIN} through the public Gateway proxy.
     - toEndpoints:
         - matchLabels:
-            k8s:io.kubernetes.pod.namespace: identity
-            k8s:app.kubernetes.io/name: canaille
+            k8s:io.kubernetes.pod.namespace: network
+            k8s:gateway.envoyproxy.io/owning-gateway-name: public
       toPorts:
         - ports:
-            - port: "8000"
+            - port: "10443"
               protocol: TCP
     # FTPS uploads use passive data ports the printer picks per transfer.
     - toFQDNs:

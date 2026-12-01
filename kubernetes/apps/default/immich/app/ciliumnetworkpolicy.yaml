@@ -11,7 +11,16 @@ spec:
       app.kubernetes.io/name: immich
       app.kubernetes.io/component: server
   ingress:
-    - fromEntities: [ingress, host]
+    - fromEntities: [host]
+      toPorts:
+        - ports:
+            - port: "2283"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: network
+            k8s:app.kubernetes.io/component: proxy
+            k8s:app.kubernetes.io/managed-by: envoy-gateway
       toPorts:
         - ports:
             - port: "2283"
@@ -50,15 +59,14 @@ spec:
         - ports:
             - port: "3003"
               protocol: TCP
-    # Sign-in and profile pictures: the Gateway checks a request to auth.${DOMAIN}
-    # against egress to its backend.
+    # Sign-in and profile pictures reach auth.${DOMAIN} through the public Gateway proxy.
     - toEndpoints:
         - matchLabels:
-            k8s:io.kubernetes.pod.namespace: identity
-            k8s:app.kubernetes.io/name: canaille
+            k8s:io.kubernetes.pod.namespace: network
+            k8s:gateway.envoyproxy.io/owning-gateway-name: public
       toPorts:
         - ports:
-            - port: "8000"
+            - port: "10443"
               protocol: TCP
 ---
 # SPDX-FileCopyrightText: 2026 Sofie Finnes <sofie+git@finnes.dev>
