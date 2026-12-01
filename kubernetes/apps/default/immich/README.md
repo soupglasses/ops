@@ -20,7 +20,7 @@ through the generated ConfigMap name.
 
 Accounts come from Canaille. `app/oauth2client.yaml` registers a public client, so no
 secret exists, and Immich creates each account at its first sign-in. Members of
-`media.immich.user` and `admin` may sign in; Immich makes members of the directory's
+`immich.user` and `admin` may sign in; Immich makes members of the directory's
 `admin` group administrators and re-applies that at every sign-in. Password login and
 the first-start administrator sign-up are disabled. Manage membership in Canaille.
 
@@ -56,16 +56,16 @@ database, and the server restores it before starting.
 To restore after losing only the database, delete the cluster and let Flux recreate it:
 
 ```bash
-kubectl -n media scale deployment immich-server --replicas 0
-kubectl -n media delete cluster immich-postgres
-flux -n media reconcile kustomization immich --with-source
+kubectl -n default scale deployment immich-server --replicas 0
+kubectl -n default delete cluster immich-postgres
+flux -n default reconcile kustomization immich --with-source
 ```
 
 To restore the originals and their dump from an earlier backup, use the VolSync helper
 with a check that finds a known asset, then delete the database as above:
 
 ```bash
-task volsync:restore-at APP=immich NS=media WORKLOAD=deployment/immich-server \
+task volsync:restore-at APP=immich NS=default WORKLOAD=deployment/immich-server \
   AT=<checkpoint-time> VERIFY_COMMAND="$RECOVERY_CHECK"
 ```
 

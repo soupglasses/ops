@@ -10,6 +10,7 @@ components:
   - ../../components/common
 resources:
   - ./home-assistant/kustomize.yaml
+  - ./immich/kustomize.yaml
   - ./minecraft/kustomize.yaml
   - ./pancakeslicer/kustomize.yaml
 patches:

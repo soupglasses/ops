@@ -39,7 +39,7 @@ spec:
               protocol: TCP
     - toEndpoints:
         - matchLabels:
-            k8s:io.kubernetes.pod.namespace: media
+            k8s:io.kubernetes.pod.namespace: default
             k8s:app.kubernetes.io/name: immich
             k8s:app.kubernetes.io/component: server
       toPorts:

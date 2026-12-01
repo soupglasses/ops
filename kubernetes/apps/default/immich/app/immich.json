@@ -8,7 +8,7 @@
   "oauth": {
     "enabled": true,
     "issuerUrl": "https://auth.${DOMAIN}",
-    "clientId": "media.immich",
+    "clientId": "default.immich",
     "clientSecret": "",
     "scope": "openid email profile groups",
     "roleClaim": "groups",

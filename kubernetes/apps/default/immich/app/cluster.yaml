@@ -9,7 +9,7 @@ metadata:
 spec:
   instances: 1
   imageName: ghcr.io/cloudnative-pg/postgresql:18.7-standard-bookworm@sha256:16127a86b16cfb45269aec7c1be34e4d29d347ef505745941aabb2767879b25a
-  # The volume holds no backup. Immich's dumps in the backed-up media volume restore it.
+  # The volume holds no backup. Immich's dumps in the backed-up originals volume restore it.
   storage:
     storageClass: openebs-zfs
     size: 20Gi
