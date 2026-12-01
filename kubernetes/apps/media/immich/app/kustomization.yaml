@@ -23,6 +23,9 @@ configMapGenerator:
     files:
       - ./immich.json
   - name: immich-scripts
+    options:
+      annotations:
+        kustomize.toolkit.fluxcd.io/substitute: disabled
     files:
       - ./backup-database.sh
       - ./restore-database.sh
