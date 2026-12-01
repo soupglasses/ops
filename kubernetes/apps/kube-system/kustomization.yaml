@@ -10,3 +10,4 @@ components:
   - ../../components/common
 resources:
   - ./csi-driver-nfs/kustomize.yaml
+  - ./nvidia-device-plugin/kustomize.yaml

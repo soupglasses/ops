@@ -52,6 +52,19 @@ spec:
   timeout: 2m
   url: https://itzg.github.io/minecraft-server-charts/
 ---
+# SPDX-FileCopyrightText: 2026 Sofie Finnes <sofie+git@finnes.dev>
+# SPDX-License-Identifier: MIT
+
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
+metadata:
+  name: nvidia-device-plugin
+  namespace: flux-system
+spec:
+  interval: 1h
+  timeout: 2m
+  url: https://nvidia.github.io/k8s-device-plugin
+---
 # SPDX-FileCopyrightText: 2025 Sofie <sofie+git@mailbox.org>
 #
 # SPDX-License-Identifier: 0BSD
