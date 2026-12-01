@@ -27,10 +27,9 @@ Gateway API CRDs belong to Flux. RKE2's bundled chart otherwise takes Helm owner
 and can replace the declared schemas during a node upgrade. Its CRDs carry
 `helm.sh/resource-policy: keep`, so disabling an already-installed chart preserves
 the CRDs and their objects; reconcile `network/gateway-api-crds` afterward
-to restore the Git-declared bundle.
-If the bundled `safe-upgrades.gateway.networking.k8s.io` admission policy and
-binding remain, remove those Helm-owned guards before reconciling. They reject
-the experimental TLSRoute schema needed to preserve its older served versions.
+to restore the Git-declared bundle. Kept CRDs that the bundle does not declare,
+such as TLSRoute, TCPRoute, UDPRoute and ListenerSet, are leftovers; delete them
+once they hold no objects.
 
 Do not install a second Cilium, CoreDNS or snapshot-controller release through Flux.
 RKE2 already installs Cilium through Helm. Keeping its bundled chart gives a single
