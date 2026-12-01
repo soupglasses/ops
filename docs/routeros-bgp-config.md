@@ -68,16 +68,6 @@ add chain=forward action=drop connection-state=new \
     comment="Block server VLAN IPv6 to trusted LAN"
 ```
 
-Verification:
-
-```routeros
-/ipv6/address/print detail where global
-/ipv6/route/print detail
-/ipv6/nd/print detail
-/ipv6/nd/prefix/print detail
-/ipv6/firewall/filter/print stats
-```
-
 ## DNS observability
 
 RouterOS is distributed as the resolver through IPv4 DHCP and IPv6 RDNSS, but client
@@ -122,10 +112,6 @@ add bridge=bridge-servers vlan-ids=71 tagged=bridge-servers untagged=ether8 \
 add address=172.21.71.1/24 interface=vlan71-servers \
     comment="Server VLAN gateway"
 ```
-
-For a safe migration, create the bridge with `vlan-filtering=no`, configure its VLAN
-interface, VLAN table, address, DHCP, and firewall, move only `ether8`, and then enable
-filtering. The main LAN bridge is never changed.
 
 ## DHCP
 
@@ -267,164 +253,48 @@ add chain=forward action=accept in-interface=ether1 \
     comment="Allow public IPv6 UDP services to Cilium"
 ```
 
-## Verification
+## Changes and recovery
 
-```routeros
-/routing/bgp/session/print detail
-/ip/route/print detail where dst-address=172.21.68.10/32
-/ipv6/route/print detail where dst-address=2a13:e745:1ee8:68::10/128
-/ip/dhcp-server/lease/print detail where address=172.21.71.10
-/interface/bridge/vlan/print detail where bridge=bridge-servers
-```
+The `add` blocks above describe a clean installation; on the existing router, update
+the named objects in place and keep rule order. Before a change, save a
+password-encrypted binary backup off the router and use
+[Safe Mode](https://help.mikrotik.com/docs/spaces/ROS/pages/328155/Configuration+Management).
+On the same device, restore that backup. On replacement hardware, apply this recipe
+with the independently held secrets in this order: management and WireGuard,
+VLAN/DNS/NTP, firewall/NAT, BGP, then public traffic.
 
-Expected route:
+To rotate a BGP password, change one family at a time: update the encrypted inventory
+and the RouterOS connection's TCP-MD5 password, run `task ansible:apply` to update the
+Cilium Secret, and check the session and VIP route before the other family.
 
-```text
-172.21.68.10/32 gateway=172.21.71.10%vlan71-servers
-2a13:e745:1ee8:68::10/128 gateway=2a13:e745:1ee8:71::10%vlan71-servers
-```
+## Ops scripts
 
-From outside the home network, verify HTTPS, Minecraft TCP, voice-chat UDP, and
-UDP/51821. NAT and filter counters can confirm UDP packets where the application does
-not provide a probe response.
+The scripts in `scripts/router-*.rsc` add named rules only when absent, placed
+before the existing anchor rules, and check those anchors first:
 
-## Native management and recovery
+| Script | Adds |
+| --- | --- |
+| `router-private-gateway.rsc` | BGP import of the private VIP and TCP 443 from the LAN, VPN and NAS, then a drop for other traffic to it |
+| `router-pancakeslicer.rsc` | NAS to printer TCP (the printer picks a new FTPS data port per upload), and installs `router-dhcp-to-dns.rsc` |
+| `router-home-assistant.rsc` | NAS to Home Assistant TCP 8123 |
 
-Use WinBox or the RouterOS CLI through the independent administrator account.
-For an existing router, inspect named objects first and update them in place; the
-`add` examples above describe a clean installation and must not be pasted over an
-existing setup. Preserve rule order, exact prefix filters and WireGuard access.
-The existing `ansible:cilium:*` comments are useful identifiers and need not be renamed.
-
-Before changing networking or firewall rules, save a password-encrypted binary backup
-and copy it off the router using the human credential workflow. Also keep a sanitized
-text export and the RouterOS version. A text export omits secrets and does not replace
-independent custody of BGP passwords, WireGuard keys, SSH keys and backup passwords.
-Use Safe Mode for small changes and verify a new administrator connection before
-committing them. Never reset the whole router to apply a Kubernetes configuration.
-
-For recovery onto the same compatible device, restore the encrypted native backup
-through console or independent management access. For replacement hardware, restore
-from the sanitized recipe and independently held secrets, adapting only physical port
-mapping. Restore management and WireGuard first, then VLAN/DNS/NTP, firewall/NAT, BGP,
-and finally public application traffic. Verify both address families and exact VIP
-routes with the checks above.
-
-After the independent administrator path and off-device backup are verified, retire
-the old router automation identity:
-
-```routeros
-/user disable [find where name="ansible"]
-/user/ssh-keys remove [find where user="ansible"]
-```
-
-Leave the controller's DHCP reservation intact; it may still be used for host SSH
-source restrictions. Removing Ansible code never requires deleting working router
-rules, BGP connections, VLANs or DHCP leases.
-
-### BGP password rotation
-
-Rotate one family per maintenance window. Preserve the previous encrypted inventory
-revision and router backup. A human updates the existing encrypted inventory and sets
-the matching RouterOS connection's TCP-MD5 password through the administrator interface.
-Run the operator-owned `task ansible:apply` to update the Cilium Secret, then verify the
-session, exact VIP route and external application traffic before rotating the other
-family. There is a brief route withdrawal; no password-generation counter is needed.
-If peering fails, restore the previous value on both sides and repeat the checks.
-
-For emergency revocation, disable the affected named BGP connection first and verify
-route withdrawal. Replace its credentials on both sides before reenabling it. Never
-remove a live route's authentication merely to recover connectivity.
-
-References: [configuration and Safe Mode](https://help.mikrotik.com/docs/spaces/ROS/pages/328155/Configuration+Management),
-[encrypted backups](https://help.mikrotik.com/docs/spaces/ROS/pages/40992852/Backup).
-
-## Private application gateway
-
-The private IPv4 Gateway uses `172.21.68.11/32`. Import this exact BGP prefix
-alongside the existing public `172.21.68.10/32`; keep the terminal reject rule.
-The private address has no WAN NAT mapping or public IPv6 counterpart.
-
-After an encrypted off-device backup, apply
-[`scripts/router-private-gateway.rsc`](../scripts/router-private-gateway.rsc)
-through the native import parser under Safe Mode:
+The address lists hold the DNS names `dhcp-to-dns` derives from static leases.
+Take an encrypted off-device backup, open a separate `ssh router` session in Safe
+Mode, then upload and import the script. Use `/import`, not individual CLI lines, so
+conditional blocks parse together:
 
 ```sh
+scp -O scripts/router-dhcp-to-dns.rsc router:ops-dhcp-to-dns.rsc
 scp -O scripts/router-private-gateway.rsc router:ops-private-gateway.rsc
 ssh router '/import file-name=ops-private-gateway.rsc'
 ```
 
-Keep a separate interactive `ssh router` session in Safe Mode while importing.
-Verify a fresh administrator connection, rule ordering, public service reachability
-and the intended changes before releasing Safe Mode. The script adds named rules
-only when absent and requires the existing public/BGP rejection anchors. It allows
-TCP 443 from the trusted LAN, VPN and NAS with both source prefixes and incoming
-interfaces constrained, then drops other forwarding to the private VIP. Public NAT
-rules remain unchanged. Do not invoke multiline script contents as individual SSH
-CLI lines; use `/import` so conditional blocks are parsed together.
-
-The encrypted RouterOS 7.24.3 pre-change backup is stored under
-`ansible/backups/router/pre-private-bgp-20261017.backup`, with its independently
-SOPS-encrypted recovery password alongside it. Recovery requires the corresponding
-age private key and compatible RouterOS hardware/software. Keep those recovery keys
-off-cluster. The maintained source recipe and script remain necessary for hardware
-replacement; the binary backup alone is not a portable installation recipe.
-
-To roll back only these private additions under Safe Mode:
+Check rule order and public service reachability before releasing Safe Mode. Each
+script's rules carry an `ops:<name>:` comment prefix, so one script's additions can be
+removed on their own:
 
 ```routeros
 /ip/firewall/filter/remove [find where comment~"^ops:cilium:private:"]
-/routing/filter/rule/remove [find where comment="ops:cilium:private:v4:accept"]
-```
-
-## Printer access
-
-[PancakeSlicer](../kubernetes/apps/default/pancakeslicer/README.md) runs on the NAS
-and opens TCP connections to the 3D printer on the trusted LAN. One accept rule ahead
-of the server-VLAN block permits exactly that pair. It matches the address lists `nas`
-and `bambulab-a1-mini`, which hold the DNS names the `dhcp-to-dns` script derives from
-the two static leases. The rule covers every TCP port because the printer chooses a
-new FTPS data port for each upload.
-
-After an encrypted off-device backup, apply
-[`scripts/router-pancakeslicer.rsc`](../scripts/router-pancakeslicer.rsc) under Safe
-Mode in the same way as the private gateway script. It also installs the current
-`dhcp-to-dns` source and replaces the hand-made printer DNS record with the one
-derived from the lease:
-
-```sh
-scp -O scripts/router-dhcp-to-dns.rsc router:ops-dhcp-to-dns.rsc
-scp -O scripts/router-pancakeslicer.rsc router:ops-pancakeslicer.rsc
-ssh router '/import file-name=ops-pancakeslicer.rsc'
-```
-
-To roll back only the printer access under Safe Mode:
-
-```routeros
-/ip/firewall/filter/remove [find where comment="ops:pancakeslicer:printer"]
+/routing/filter/rule/remove [find where comment~"^ops:cilium:private:"]
 /ip/firewall/address-list/remove [find where comment~"^ops:pancakeslicer:"]
-```
-
-## Home Assistant access
-
-The private Gateway forwards
-[Home Assistant](../kubernetes/apps/default/home-assistant/README.md) to its host on the
-trusted LAN. One accept rule ahead of the server-VLAN block permits TCP 8123 from the
-address list `nas` to the address list `home-assistant`, which holds the host's static
-lease address.
-
-After an encrypted off-device backup, apply
-[`scripts/router-home-assistant.rsc`](../scripts/router-home-assistant.rsc) under Safe
-Mode:
-
-```sh
-scp -O scripts/router-home-assistant.rsc router:ops-home-assistant.rsc
-ssh router '/import file-name=ops-home-assistant.rsc'
-```
-
-To roll back only the Home Assistant access under Safe Mode:
-
-```routeros
-/ip/firewall/filter/remove [find where comment="ops:home-assistant:http"]
-/ip/firewall/address-list/remove [find where comment~"^ops:home-assistant:"]
 ```

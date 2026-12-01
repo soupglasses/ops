@@ -6,7 +6,7 @@ SPDX-License-Identifier: MIT
 
 # Network topology
 
-## Current design
+## Ingress path
 
 ```text
 Internet
@@ -74,11 +74,6 @@ The IPv6 policy mirrors this without NAT:
 - the WireGuard `/64` remains reserved;
 - Cilium allocates `2a13:e745:1ee8:68::10/128` from the Kubernetes VIP `/64`.
 
-The ISP also offers DHCPv6-PD, but it delegated only
-`2a13:e745:1ee8:3700::/56`. The static configuration was tested using a source
-address from the far end of the routed `/48`, confirming that the full allocation is
-routed to the static WAN address.
-
 DHCP and RDNSS advertise RouterOS as the preferred DNS resolver, which forwards
 queries through certificate-verified DNS over HTTPS. DNS is not intercepted: clients
 that deliberately use another IPv4 or IPv6 resolver may reach it directly. A passive
@@ -95,15 +90,8 @@ have public listeners.
 LAN hairpin rules translate connections to `80.248.139.51` to the same VIP. The
 current hairpin source masquerade is retained for simplicity.
 
-Current public listeners sharing the VIP are:
-
-- [Public Gateway](../kubernetes/apps/network/public-gateway/README.md): TCP `80` and `443`;
-- Minecraft: TCP `25565`;
-- Minecraft voice chat: UDP `24454`.
-
-IPv6 uses the same ports on `2a13:e745:1ee8:68::10` without NAT. RouterOS accepts only
-those destination/port combinations from the WAN. Public AAAA records are enabled only
-after both BGP and end-to-end service tests pass.
+IPv6 reaches `2a13:e745:1ee8:68::10` without NAT; RouterOS accepts only the public
+service ports from the WAN.
 
 ## BGP
 
@@ -122,9 +110,3 @@ TCP 443, followed by an explicit drop for other forwarding to that VIP.
 Pod CIDRs are not advertised to RouterOS. Pod routing is internal to the cluster and
 is not required for public VIP forwarding.
 
-## Retired path
-
-The previous public path used `192.121.119.137` on a VPS and an outer WireGuard
-tunnel to RouterOS. It is not part of the current design. The separate
-`wireguard-local` remote-access network remains in service directly on the home WAN.
-See `../ip-forwarding.md` for retirement details.

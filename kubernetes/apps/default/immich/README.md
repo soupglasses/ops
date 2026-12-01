@@ -6,8 +6,7 @@ SPDX-License-Identifier: MIT
 # Immich
 
 [Immich](https://immich.app) serves the photo library at `immich.home.${DOMAIN}` through
-the private Gateway. `app/` holds the server, machine learning, Valkey, the
-CloudNativePG database, storage and networking.
+the private Gateway.
 
 ## Configuration
 
@@ -28,12 +27,9 @@ The mobile app signs in with the same client through `app.immich:///oauth-callba
 
 ## Storage
 
-| Volume | Mounted at | Backup |
-|---|---|---|
-| `immich` | `/data`: `library`, `upload`, `profile`, `backups` | VolSync, 500Gi |
-| `immich-generated` | `/data/thumbs`, `/data/encoded-video` | None; regenerated from originals |
-| `immich-machine-learning` | `/cache` | None; models download again |
-| `immich-postgres-1` | CloudNativePG data | None; restored from dumps in `backups` |
+Only the `immich` volume, holding originals, uploads and database dumps, is backed up.
+Thumbnails, encoded video and machine-learning models are regenerated, and the
+database is restored from the dumps.
 
 Immich writes a database dump to `/data/backups` every night. Before each VolSync
 snapshot, the quiesce step runs `app/backup-database.sh`, which writes one more in
@@ -50,9 +46,6 @@ adds a sequence number to a filename that is already taken. Storage labels come 
 `preferred_username` claim when Immich creates an account. After changing the template,
 run **Storage Template Migration** in **Administration > Job Queues** to move existing
 files.
-
-Machine learning runs on the GPU through the `nvidia` RuntimeClass and the
-[device plugin](../../kube-system/nvidia-device-plugin).
 
 ## Restore
 

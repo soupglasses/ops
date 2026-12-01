@@ -23,9 +23,4 @@ packages are pushed to an HTTP registry trusted only by the disposable kind node
 `TESTS_IMAGE` overrides the fixture image; `INTEGRATION_TEST_PATTERN` selects Go
 tests. No production credentials or LDAP server are used.
 
-The suite checks ops compositions through LDAP and Canaille: client credentials,
-group membership and owner preservation, disabled placeholder authentication,
-renames, and generated service credentials. Generic provider behavior is tested
-in the standalone provider repository.
-Fixtures and test permissions belong here; application declarations remain in
-[`kubernetes/apps/identity/ldap-provider/app`](../../kubernetes/apps/identity/ldap-provider/app).
+Generic provider behavior is tested in the provider repository.

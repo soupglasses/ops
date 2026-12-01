@@ -38,8 +38,7 @@ Backups are matched through the PVCs mounted by the selected apps and each Repli
 `sourcePVC`. The dashboard shows the last successful sync, native VolSync status,
 and median duration. Age and duration use neutral colors, while synchronization
 status shows whether VolSync reports a problem. Backup cadences vary by app.
-A successful sync does not establish restorability. Restore
-evidence is in [the recovery record](rke2-recovery-verification.md).
+A successful sync does not establish restorability.
 
 Active alerts match the selected apps, their pods, PVCs, and backup sources. The
 table shows pending and firing instances.
@@ -63,9 +62,4 @@ Quoted field names preserve Kubernetes labels containing dots or slashes. See th
 
 Vector normalizes severity into searchable `level` fields before ingestion. Use
 `level:="warning"` or `level:="error"` to filter. See [log formats and application
-fields](../kubernetes/apps/monitoring/victoria-logs/README.md#searchable-fields).
-
-The dashboard, app identity rules, and exporter configuration are provisioned from
-Git under `kubernetes/apps/monitoring/victoria-metrics/app`. kube-state-metrics exports
-pod labels, resource specifications, PVC relationships, and VolSync sync timestamps.
-Kubelet scrapes supply measured usage. Logs use the existing VictoriaLogs datasource.
+fields](../kubernetes/apps/monitoring/victoria-logs/README.md#searching).

@@ -14,13 +14,10 @@ name, so `service/public` and `service/private` carry the VIPs.
 
 ## Proxy settings
 
-`app/envoyproxy.yaml` holds the settings both proxies share: a Cilium BGP
-LoadBalancer with `Cluster` traffic policy, no NodePorts, and JSON access logs on
-stdout. Each Gateway references its own EnvoyProxy through
-`spec.infrastructure.parametersRef`, which merges onto the shared one: the public
-proxy adds dual-stack listeners and the private proxy adds the trusted source
-ranges. Labels and annotations under `spec.infrastructure` reach the generated
-Service, which is how LB IPAM and BGP select it.
+`app/envoyproxy.yaml` holds the settings both proxies share. Each Gateway's own
+EnvoyProxy, referenced through `spec.infrastructure.parametersRef`, merges onto it.
+Labels and annotations under `spec.infrastructure` reach the generated Service, which
+is how LB IPAM and BGP select it.
 
 The ClientTrafficPolicy in `app/clienttrafficpolicy.yaml` applies to every Gateway
 in `network`. It offers the hybrid post-quantum key exchange `X25519MLKEM768` first
@@ -56,20 +53,11 @@ validate format changes against the proxy's Envoy version.
 
 ## CRDs and upgrades
 
-The `gateway-api-crds` Kustomization installs the standard Gateway API CRDs and the
-Envoy Gateway CRDs from pinned upstream release files. The Envoy Gateway CRDs
-outgrow the 1 MiB Secret in which Helm stores a release, so they are not installed
-through a chart, and the controller chart installs no CRDs. Renovate proposes Envoy Gateway and
-Gateway API updates together; check the pair against the
-[compatibility matrix](https://gateway.envoyproxy.io/news/releases/matrix/) before
-merging.
+The Envoy Gateway CRDs outgrow the 1 MiB Secret in which Helm stores a release, so the
+`gateway-api-crds` Kustomization installs them and the Gateway API CRDs from pinned
+upstream release files instead of a chart. Check Envoy Gateway and Gateway API updates
+against the [compatibility matrix](https://gateway.envoyproxy.io/news/releases/matrix/).
 
 On a clean cluster Flux installs the CRDs before the controller, and the Gateways
 wait for the controller. The proxies hold no application data, and cert-manager
 reissues their certificates with the independently recoverable DNS credentials.
-
-## References
-
-- [EnvoyProxy API](https://gateway.envoyproxy.io/docs/api/extension_types/#envoyproxy)
-- [ClientTrafficPolicy TLS settings](https://gateway.envoyproxy.io/docs/api/extension_types/#clienttlssettings)
-- [Gateway namespace deployment mode](https://gateway.envoyproxy.io/docs/tasks/operations/deployment-mode/)

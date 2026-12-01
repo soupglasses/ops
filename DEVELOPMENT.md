@@ -182,7 +182,7 @@ Every stateful app gets the volsync component; a PVC without a backup is a bug.
 4. Credentials come from `cluster-secrets.sops.yaml` via the
    `${SECRET_S3_ENDPOINT}/volsync-${APP}` pattern; no per-app setup needed
 5. Prove it: trigger a manual backup, then restore-drill it (see
-   `docs/openldap-volsync-migration.md`). Clear the manual trigger afterwards, it
+   `kubernetes/components/volsync/README.md`). Clear the manual trigger afterwards, it
    overrides the schedule
 6. Full contract: `kubernetes/components/volsync/README.md`
 

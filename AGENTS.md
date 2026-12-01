@@ -49,14 +49,19 @@ filenames and the `.sops.yaml` suffix. Name patches after their target kind with
 
 ## Documentation and follow-up work
 
-Keep durable usage and ownership guidance in the relevant README. Reserve `docs/`
-for material such as architecture and disaster recovery that needs a separate home.
-Track unfinished work and operational evidence in GitHub issues. Do not grow TODO.md
-into a change log. Remove completed entries and obsolete migration notes.
+A README holds only what a reader needs to act and cannot read from the manifests:
+the purpose, contracts the YAML does not show, and procedures that are run. Most need
+a few lines, and an app whose manifests say everything needs none. Reserve `docs/`
+for architecture and disaster recovery. Track unfinished work and operational evidence
+in GitHub issues, and delete migration guides once the migration is done.
 
-Do not duplicate pins, commit hashes, resource inventories or current environment
-snapshots in maintained prose or tests. Ordinary dependency and environment updates
-should not require editing unrelated documentation or incidental assertions.
+Do not restate configuration in prose, tests, Ansible assertions or verification
+scripts: no tables of resources, values, addresses, pins or versions, and no checks
+whose expected values are copied from the YAML they sit beside. An ordinary change
+must not require editing a second file. Leave the health of running services to
+monitoring, Uptime Kuma for endpoints and VictoriaMetrics alerts for the rest.
+Assert only preconditions that protect data or access, such as refusing to adopt
+existing cluster state.
 
 ## Delivery and verification
 
@@ -81,8 +86,8 @@ should not require editing unrelated documentation or incidental assertions.
 Backed-up application data must survive a clean rebuild from Git, off-cluster backups,
 and independently held recovery keys. For changes affecting recovery, preserve a rollback
 copy until restored application contents have been validated. Use the
-[VolSync contract](kubernetes/components/volsync/README.md) and
-[restore-drill example](docs/openldap-volsync-migration.md) for recovery changes.
+[VolSync contract and restore drill](kubernetes/components/volsync/README.md) for
+recovery changes.
 Use native database recovery where a volume copy cannot provide consistency.
 Backups must be well formed and simple to restore; add no scheduled checks, test
 frameworks or other verification beyond that without the owner's approval.

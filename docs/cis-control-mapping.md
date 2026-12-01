@@ -27,12 +27,5 @@ packet-policy engine. RKE2 management ports are limited to the trusted LAN and
 WireGuard prefixes. SSH remains available from internal IPv4 and the owned IPv6 `/48`
 to make firewall enforcement recoverable without exposing it to the public Internet.
 
-The first convergence must set `host_firewall_audit_mode=true`. Exercise SSH, the API,
-monitoring, BGP, backup, and public traffic while watching host-endpoint policy verdicts.
-Then rerun with the committed default (`false`) and require the verification playbook
-to pass. Audit mode is temporary and resets when the Cilium agent restarts.
-
-Before production recovery is declared complete, archive the RKE2 CIS scan result and
-the effective host checks with the restore evidence. Re-run them after every RKE2,
-kernel, or Ubuntu upgrade. Any failed control needs an explicit exception, rationale,
-owner, and review date.
+Re-run the RKE2 CIS scan and the host checks after every RKE2, kernel or Ubuntu
+upgrade. A failed control needs an explicit exception with its rationale.
