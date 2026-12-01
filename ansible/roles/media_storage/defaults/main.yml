@@ -7,7 +7,6 @@ media_storage_mountpoint: /srv/media
 media_storage_group: media
 media_storage_gid: 2000
 media_storage_quota: 1T
-media_storage_writers: []
 media_storage_nfs_fsid: 71
 media_storage_nfs_clients: "{{ ['172.21.71.10/32'] + network_management_cidrs }}"
 # The mounting CSI plugins need shared-writer access after server-side root group mapping.

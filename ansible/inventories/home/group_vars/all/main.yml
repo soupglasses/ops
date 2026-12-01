@@ -24,9 +24,6 @@ zfs_dataset_name: zfspool/k8s
 # modifying the preserved legacy PVC datasets listed in the recovery record.
 zfs_create_dataset: true
 
-media_storage_writers:
-  - sofie
-
 # A driver series printed by `ubuntu-drivers list --gpgpu`; empty skips the driver and container runtime.
 nvidia_driver_series: 595-server-open
 

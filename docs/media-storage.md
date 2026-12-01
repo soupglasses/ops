@@ -56,8 +56,8 @@ mounting plugins shared-writer access while preserving root squashing and the
 private `2770` directory mode. It does not grant root ownership or administrator
 access. LAN and VPN export clients retain the default anonymous identity.
 
-The shared writer group is `media`, GID `2000`. The role adds the named administrator
-to it. New login sessions pick up the membership. Directories use setgid and default
+The shared writer group is `media`, GID `2000`. The role adds the members of the host's
+`sudo` group to it. New login sessions pick up the membership. Directories use setgid and default
 ACLs, so new files retain shared group access without making the share world readable.
 Application pods need supplementary group `2000`; keep their configuration-volume
 UID/GID settings independent. Jellyfin mounts media read-write so it can save artwork, NFO metadata and subtitles beside media. Nextcloud can mount the

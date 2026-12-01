@@ -114,12 +114,18 @@
     gid: "{{ media_storage_gid }}"
     state: present
 
-- name: Add named administrators to the media writer group
+- name: Read the host administrators
+  ansible.builtin.getent:
+    database: group
+    key: sudo
+
+# Administrators can already write as root, so group membership grants them nothing new.
+- name: Add the host administrators to the media writer group
   ansible.builtin.user:
     name: "{{ item }}"
     groups: "{{ media_storage_group }}"
     append: true
-  loop: "{{ media_storage_writers }}"
+  loop: "{{ ansible_facts.getent_group.sudo[2] | split(',') | select }}"
   when: not ansible_check_mode
 
 - name: Install the explicit dataset mount service
