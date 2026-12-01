@@ -10,7 +10,7 @@ spec:
     - name: private
       namespace: network
       sectionName: https
-  hostnames: ["${OAUTH2_PROXY_SUBDOMAIN}.${DOMAIN}"]
+  hostnames: ["pancake.home.${DOMAIN}"]
   rules:
     - matches:
         - path:
