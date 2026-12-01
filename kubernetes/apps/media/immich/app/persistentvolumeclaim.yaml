@@ -1,0 +1,29 @@
+# SPDX-FileCopyrightText: 2026 Sofie Finnes <sofie+git@finnes.dev>
+# SPDX-License-Identifier: MIT
+
+# Thumbnails and encoded videos, regenerated from the originals instead of backed up.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: immich-generated
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: openebs-zfs
+  resources:
+    requests:
+      storage: 100Gi
+---
+# SPDX-FileCopyrightText: 2026 Sofie Finnes <sofie+git@finnes.dev>
+# SPDX-License-Identifier: MIT
+
+# Downloaded models, fetched again when missing.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: immich-machine-learning
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: openebs-zfs
+  resources:
+    requests:
+      storage: 10Gi

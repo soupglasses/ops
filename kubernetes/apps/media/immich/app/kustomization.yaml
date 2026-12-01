@@ -1,0 +1,28 @@
+# SPDX-FileCopyrightText: 2026 Sofie Finnes <sofie+git@finnes.dev>
+# SPDX-License-Identifier: MIT
+
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: media
+resources:
+  - ./ciliumnetworkpolicy.yaml
+  - ./cluster.yaml
+  - ./database.yaml
+  - ./deployment.yaml
+  - ./groupofnames.yaml
+  - ./httproute.yaml
+  - ./oauth2client.yaml
+  - ./persistentvolumeclaim.yaml
+  - ./service.yaml
+components:
+  - ../../../../components/volsync
+  - ../../../../components/volsync-quiesce
+configMapGenerator:
+  - name: immich-config
+    files:
+      - ./immich.json
+  - name: immich-scripts
+    files:
+      - ./backup-database.sh
+      - ./restore-database.sh

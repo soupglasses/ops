@@ -7,6 +7,7 @@ namespace: media
 components:
   - ../../components/common
 resources:
+  - ./immich/kustomize.yaml
   - ./jellyfin/kustomize.yaml
 patches:
   - target:

@@ -1,0 +1,24 @@
+# SPDX-FileCopyrightText: 2026 Sofie Finnes <sofie+git@finnes.dev>
+# SPDX-License-Identifier: MIT
+
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/postgresql.cnpg.io/database_v1.json
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: immich
+spec:
+  cluster:
+    name: immich-postgres
+  name: immich
+  owner: immich
+  databaseReclaimPolicy: retain
+  # Immich does not run as superuser, so its extensions exist before it starts.
+  # https://docs.immich.app/administration/postgres-standalone
+  extensions:
+    - name: vector
+    - name: vchord
+    - name: cube
+    - name: earthdistance
+    - name: pg_trgm
+    - name: unaccent
+    - name: uuid-ossp

@@ -1,0 +1,55 @@
+# SPDX-FileCopyrightText: 2026 Sofie Finnes <sofie+git@finnes.dev>
+# SPDX-License-Identifier: MIT
+
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app immich
+  namespace: &namespace media
+spec:
+  path: ./kubernetes/apps/media/immich/app
+  targetNamespace: *namespace
+  dependsOn:
+    - name: cloudnative-pg
+      namespace: cnpg-system
+    - name: ldap-system-users
+      namespace: identity
+    - name: cilium-private-gateway
+      namespace: network
+    - name: openebs
+      namespace: openebs-system
+    - name: volsync
+      namespace: volsync-system
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: *app
+  healthChecks:
+    - apiVersion: postgresql.cnpg.io/v1
+      kind: Cluster
+      name: immich-postgres
+      namespace: *namespace
+    - apiVersion: apps/v1
+      kind: Deployment
+      name: immich-server
+      namespace: *namespace
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  interval: 10m
+  retryInterval: 2m
+  # Restoring the database from a dump runs before the server starts.
+  timeout: 30m
+  prune: true
+  postBuild:
+    substitute:
+      APP: *app
+      VOLSYNC_CAPACITY: 500Gi
+      VOLSYNC_PUID: "1000"
+      VOLSYNC_PGID: "1000"
+      VOLSYNC_QUIESCE_TARGET_SELECTOR: app.kubernetes.io/name=immich,app.kubernetes.io/component=server
+      VOLSYNC_QUIESCE_TARGET_CONTAINER: immich-server
+      # A transaction-consistent dump beside the originals; uploads continue during the snapshot.
+      VOLSYNC_QUIESCE_CMD: /bin/bash /scripts/backup-database.sh
+      VOLSYNC_RESUME_CMD: "true"

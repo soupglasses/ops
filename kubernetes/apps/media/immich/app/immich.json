@@ -1,0 +1,25 @@
+{
+  "machineLearning": {
+    "urls": ["http://immich-machine-learning:3003"]
+  },
+  "newVersionCheck": {
+    "enabled": false
+  },
+  "oauth": {
+    "enabled": true,
+    "issuerUrl": "https://auth.${DOMAIN}",
+    "clientId": "media.immich",
+    "clientSecret": "",
+    "scope": "openid email profile groups",
+    "roleClaim": "groups",
+    "autoRegister": true,
+    "autoLaunch": true,
+    "buttonText": "Sign in with Canaille"
+  },
+  "passwordLogin": {
+    "enabled": false
+  },
+  "server": {
+    "externalDomain": "https://immich.home.${DOMAIN}"
+  }
+}

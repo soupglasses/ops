@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 Sofie Finnes <sofie+git@finnes.dev>
+# SPDX-License-Identifier: MIT
+
+apiVersion: ops.finnes.dev/v1alpha1
+kind: OAuth2Client
+metadata:
+  name: immich
+spec:
+  clientID: media.immich
+  displayName: Immich
+  # Immich makes members of `admin` administrators, so they need access too.
+  allowedGroups: [media.immich.user, admin]
+  redirectURIs:
+    - https://immich.home.${DOMAIN}/auth/login
+    - https://immich.home.${DOMAIN}/user-settings
+    - app.immich:///oauth-callback
+  scopes: [openid, profile, email, groups]
+  grantTypes: [authorization_code]
+  tokenEndpointAuthMethod: none

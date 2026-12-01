@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 Sofie Finnes <sofie+git@finnes.dev>
+# SPDX-License-Identifier: MIT
+
+apiVersion: ops.finnes.dev/v1alpha1
+kind: GroupOfNames
+metadata:
+  name: immich-user-group
+spec:
+  cn: media.immich.user
+  description: Users permitted to sign in to Immich
