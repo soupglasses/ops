@@ -26,10 +26,16 @@ spec:
     domainNameList:
       - status.finnes.dev
   groups:
-    - name: Services
+    - name: External
       weight: 1
+      gatewayRef:
+        name: public
+        namespace: network
       monitorRefs:
         - kind: GameMonitor
           name: minecraft
-        - kind: HTTPMonitor
-          name: auth
+    - name: Internal
+      weight: 2
+      gatewayRef:
+        name: private
+        namespace: network

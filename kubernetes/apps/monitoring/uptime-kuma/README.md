@@ -9,23 +9,16 @@ Uptime Kuma runs on satellite and continues probing and serving the public page
 when Kubernetes is unavailable. This namespace declares its configuration through
 the separately packaged `soupglasses/provider-uptimekuma` Crossplane provider.
 
-Declare HTTP and game checks with `HTTPMonitor` and `GameMonitor`. The game resource
-uses Kuma's native GameDig probe. A unique application name lets the provider adopt
-existing monitors after a Kubernetes rebuild; ambiguous names fail closed.
+To monitor an application, label its HTTPRoute `uptimekuma.ops.finnes.dev/monitor: "true"`.
+`PublicStatusPage` adds an HTTP check for each hostname of the labelled routes on a
+group's `gatewayRef`: the public Gateway fills "External", the private one
+"Internal". Satellite reaches the private Gateway over its WireGuard link. Other
+checks, such as the Minecraft `GameMonitor`, join a group through `monitorRefs`.
 
-`PublicStatusPage` references local monitor resources by kind and name. Its
-composition resolves their observed remote IDs and keeps page membership current
-when a monitor is recreated. Pending or missing references preserve the last page
-configuration. Keep the referenced monitors on the same local ProviderConfig.
-
-Manage configuration and page membership in Git. Management policies omit `Delete`
-to preserve remote monitors, history and the page if Kubernetes declarations are
-removed. The runtime uses a separately managed service account with namespaced
-permissions and access only to the named credential Secret.
-
-The normal Kuma login is encrypted in the local SOPS Secret. Prometheus API keys
-only authorize metrics. Provider configuration and HTTP authentication selectors
-cannot cross the application namespace.
+The provider adopts existing Kuma monitors by unique name, and the page keeps its
+last configuration while a monitor is pending. Management policies omit `Delete`,
+so removing a declaration leaves the remote monitor and its history in Kuma. The
+normal Kuma login is in the local SOPS Secret, readable only by the provider.
 
 Application data remains on satellite: the MariaDB `uptime_kuma` database and
 `/var/lib/uptime-kuma/data` uploads. Preserve both when rebuilding satellite.
