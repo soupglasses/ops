@@ -54,8 +54,6 @@
           - private_route.spec.parentRefs[0].sectionName == 'https'
           - private_route.spec.hostnames == [private_gateway_hostname]
           - private_route.metadata.annotations['external-dns.kubernetes.io/target'] == private_gateway_address
-          - private_route.metadata.annotations['external-dns.alpha.kubernetes.io/cloudflare-proxied']
-            == 'false'
           - private_parent.conditions | selectattr('type', 'equalto', 'Accepted') | map(attribute='status')
             | list == ['True']
           - private_parent.conditions | selectattr('type', 'equalto', 'ResolvedRefs') | map(attribute='status')
@@ -64,6 +62,17 @@
         private_route: "{{ private_gateway_route.stdout | from_json }}"
         private_parent: "{{ private_route.status.parents | selectattr('parentRef.name', 'equalto', 'private')
           | first }}"
+
+    - name: Resolve the Jellyfin hostname through public DNS
+      ansible.builtin.command:
+        argv: [dig, +short, A, '{{ private_gateway_hostname }}', '@1.1.1.1']
+      register: private_gateway_dns
+      changed_when: false
+
+    - name: Require a DNS-only record that points at the private address
+      ansible.builtin.assert:
+        that:
+          - private_gateway_dns.stdout_lines == [private_gateway_address]
 
     - name: Read the BGP route advertised to the router
       ansible.builtin.command:

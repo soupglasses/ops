@@ -9,7 +9,6 @@ metadata:
   namespace: media
   annotations:
     external-dns.kubernetes.io/target: 172.21.68.11
-    external-dns.alpha.kubernetes.io/cloudflare-proxied: "false"
 spec:
   parentRefs:
     - name: private
