@@ -42,6 +42,13 @@ Uploads continue meanwhile; a file uploaded between the dump and the snapshot is
 kept on disk without its database entry. Immich's retention removes older dumps of both
 kinds.
 
+The [storage template](https://docs.immich.app/administration/storage-template) files
+each original under `library/<storage label>/<year>/<date>/<filename>`, so the backed-up
+originals stay readable without Immich. Storage labels come from the
+`preferred_username` claim when Immich creates an account. After changing the template,
+run **Storage Template Migration** in **Administration > Job Queues** to move existing
+files.
+
 Machine learning runs on the GPU through the `nvidia` RuntimeClass and the
 [device plugin](../../kube-system/nvidia-device-plugin).
 
