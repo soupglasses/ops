@@ -24,14 +24,16 @@ if [ "$(psql --no-psqlrc --tuples-only --no-align --command "SELECT to_regclass(
     exit 0
 fi
 
-dump=$(find "$IMMICH_MEDIA_LOCATION/backups" -maxdepth 1 -name 'immich-db-backup-*.sql.gz' -printf '%f\n' 2>/dev/null | sort | tail -n 1)
-if [ -z "$dump" ]; then
+shopt -s nullglob
+dumps=("$IMMICH_MEDIA_LOCATION"/backups/immich-db-backup-*.sql.gz)
+if [ ${#dumps[@]} -eq 0 ]; then
     echo "No database dump; Immich initialises an empty database"
     exit 0
 fi
+dump=${dumps[-1]}
 
 echo "Restoring $dump"
-gunzip --stdout "$IMMICH_MEDIA_LOCATION/backups/$dump" |
+gunzip --stdout "$dump" |
     sed "s/SELECT pg_catalog.set_config('search_path', '', false);/SELECT pg_catalog.set_config('search_path', 'public, pg_catalog', true);/g" |
     psql --no-psqlrc --single-transaction --set ON_ERROR_STOP=on --quiet --output /dev/null
 echo "Restored $dump"
