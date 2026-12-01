@@ -83,7 +83,7 @@
     },
     {
       description: "Keep the Gateway API CRDs within Envoy Gateway's compatibility matrix",
-      matchPackageNames: ["kubernetes-sigs/gateway-api", "/envoyproxy/gateway-(crds-)?helm$/"],
+      matchPackageNames: ["kubernetes-sigs/gateway-api", "envoyproxy/gateway", "/envoyproxy/gateway-helm$/"],
       groupName: "Envoy Gateway and Gateway API",
       automerge: false,
     },
@@ -259,6 +259,18 @@
         "https://raw\\.githubusercontent\\.com/kubernetes-sigs/gateway-api/(?<currentDigest>[a-f0-9]{40})/[^\\s]+ # (?<currentValue>v\\d+\\.\\d+\\.\\d+)"
       ],
       depNameTemplate: "kubernetes-sigs/gateway-api",
+      datasourceTemplate: "github-tags"
+    },
+    {
+      description: "Envoy Gateway CRD release tags and immutable commit references",
+      customType: "regex",
+      managerFilePatterns: [
+        "/kubernetes/apps/network/envoy-gateway/crds/kustomization\\.yaml$/"
+      ],
+      matchStrings: [
+        "https://raw\\.githubusercontent\\.com/envoyproxy/gateway/(?<currentDigest>[a-f0-9]{40})/[^\\s]+ # (?<currentValue>v\\d+\\.\\d+\\.\\d+)"
+      ],
+      depNameTemplate: "envoyproxy/gateway",
       datasourceTemplate: "github-tags"
     },
     {

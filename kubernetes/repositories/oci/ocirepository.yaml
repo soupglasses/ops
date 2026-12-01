@@ -57,26 +57,6 @@ spec:
     tag: 1.10.0
   url: oci://docker.io/envoyproxy/gateway-helm
 ---
-# SPDX-FileCopyrightText: 2026 Sofie Finnes <sofie+git@finnes.dev>
-#
-# SPDX-License-Identifier: 0BSD
-
-# yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/main/ocirepository-source-v1.json
-apiVersion: source.toolkit.fluxcd.io/v1
-kind: OCIRepository
-metadata:
-  name: envoy-gateway-crds
-  namespace: flux-system
-spec:
-  interval: 1h
-  timeout: 2m
-  layerSelector:
-    mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
-    operation: copy
-  ref:
-    tag: 1.10.0
-  url: oci://docker.io/envoyproxy/gateway-crds-helm
----
 # SPDX-FileCopyrightText: 2025 Sofie <sofie+git@mailbox.org>
 #
 # SPDX-License-Identifier: 0BSD

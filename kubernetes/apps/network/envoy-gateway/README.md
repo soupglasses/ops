@@ -56,9 +56,10 @@ validate format changes against the proxy's Envoy version.
 
 ## CRDs and upgrades
 
-The `gateway-api-crds` Kustomization installs the standard Gateway API CRDs from
-the pinned release and the Envoy Gateway CRDs through the `gateway-crds-helm`
-chart. The controller chart installs no CRDs. Renovate proposes Envoy Gateway and
+The `gateway-api-crds` Kustomization installs the standard Gateway API CRDs and the
+Envoy Gateway CRDs from pinned upstream release files. The Envoy Gateway CRDs
+outgrow the 1 MiB Secret in which Helm stores a release, so they are not installed
+through a chart, and the controller chart installs no CRDs. Renovate proposes Envoy Gateway and
 Gateway API updates together; check the pair against the
 [compatibility matrix](https://gateway.envoyproxy.io/news/releases/matrix/) before
 merging.

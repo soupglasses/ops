@@ -11,4 +11,11 @@ resources:
   - https://raw.githubusercontent.com/kubernetes-sigs/gateway-api/e26d183dbbc1bb782b78addbd26faba03955c152/config/crd/standard/gateway.networking.k8s.io_grpcroutes.yaml # v1.7.0
   - https://raw.githubusercontent.com/kubernetes-sigs/gateway-api/e26d183dbbc1bb782b78addbd26faba03955c152/config/crd/standard/gateway.networking.k8s.io_referencegrants.yaml # v1.7.0
   - https://raw.githubusercontent.com/kubernetes-sigs/gateway-api/e26d183dbbc1bb782b78addbd26faba03955c152/config/crd/standard/gateway.networking.k8s.io_backendtlspolicies.yaml # v1.7.0
-  - ./helmrelease.yaml
+  - https://raw.githubusercontent.com/envoyproxy/gateway/02e9f89d1c1dc16b723de48fa3289dfa413a6e01/charts/gateway-helm/charts/crds/crds/generated/gateway.envoyproxy.io_backends.yaml # v1.10.0
+  - https://raw.githubusercontent.com/envoyproxy/gateway/02e9f89d1c1dc16b723de48fa3289dfa413a6e01/charts/gateway-helm/charts/crds/crds/generated/gateway.envoyproxy.io_backendtrafficpolicies.yaml # v1.10.0
+  - https://raw.githubusercontent.com/envoyproxy/gateway/02e9f89d1c1dc16b723de48fa3289dfa413a6e01/charts/gateway-helm/charts/crds/crds/generated/gateway.envoyproxy.io_clienttrafficpolicies.yaml # v1.10.0
+  - https://raw.githubusercontent.com/envoyproxy/gateway/02e9f89d1c1dc16b723de48fa3289dfa413a6e01/charts/gateway-helm/charts/crds/crds/generated/gateway.envoyproxy.io_envoyextensionpolicies.yaml # v1.10.0
+  - https://raw.githubusercontent.com/envoyproxy/gateway/02e9f89d1c1dc16b723de48fa3289dfa413a6e01/charts/gateway-helm/charts/crds/crds/generated/gateway.envoyproxy.io_envoypatchpolicies.yaml # v1.10.0
+  - https://raw.githubusercontent.com/envoyproxy/gateway/02e9f89d1c1dc16b723de48fa3289dfa413a6e01/charts/gateway-helm/charts/crds/crds/generated/gateway.envoyproxy.io_envoyproxies.yaml # v1.10.0
+  - https://raw.githubusercontent.com/envoyproxy/gateway/02e9f89d1c1dc16b723de48fa3289dfa413a6e01/charts/gateway-helm/charts/crds/crds/generated/gateway.envoyproxy.io_httproutefilters.yaml # v1.10.0
+  - https://raw.githubusercontent.com/envoyproxy/gateway/02e9f89d1c1dc16b723de48fa3289dfa413a6e01/charts/gateway-helm/charts/crds/crds/generated/gateway.envoyproxy.io_securitypolicies.yaml # v1.10.0
