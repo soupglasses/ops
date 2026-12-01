@@ -52,12 +52,7 @@ run **Storage Template Migration** in **Administration > Job Queues** to move ex
 files.
 
 Machine learning runs on the GPU through the `nvidia` RuntimeClass and the
-[device plugin](../../kube-system/nvidia-device-plugin), with ONNX Runtime's CUDA
-provider. At startup the TensorRT-RTX plugin warns that it cannot fix its library
-symlinks: the container runs as a non-root user on a read-only root filesystem, so the
-plugin offers no GPU and Immich keeps CUDA. On this Turing GPU, CUDA is the better
-choice, because [TensorRT-RTX on Turing](https://docs.nvidia.com/deeplearning/tensorrt-rtx/latest/getting-started/support-matrix.html)
-lacks FP32 matrix multiplication. Revisit this after a GPU upgrade.
+[device plugin](../../kube-system/nvidia-device-plugin).
 
 ## Restore
 
