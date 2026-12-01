@@ -15,7 +15,7 @@ spec:
       namespace: cnpg-system
     - name: ldap-system-users
       namespace: identity
-    - name: cilium-private-gateway
+    - name: private-gateway
       namespace: network
     - name: openebs
       namespace: openebs-system

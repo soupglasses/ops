@@ -15,7 +15,7 @@ spec:
       namespace: identity
     - name: csi-driver-nfs
       namespace: kube-system
-    - name: cilium-private-gateway
+    - name: private-gateway
       namespace: network
     - name: openebs
       namespace: openebs-system

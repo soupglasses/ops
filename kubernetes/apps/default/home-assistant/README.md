@@ -8,7 +8,7 @@ SPDX-License-Identifier: MIT
 
 Home Assistant runs on its own host on the trusted LAN, outside the cluster. The
 cluster only publishes it at `https://ha.home.finnes.dev` through the
-[private Gateway](../../network/cilium-private-gateway/README.md). The Gateway
+[private Gateway](../../network/private-gateway/README.md). The Gateway
 terminates TLS with its Let's Encrypt certificate, so clients need no private CA, and
 forwards plain HTTP to Home Assistant on port 8123.
 

@@ -10,8 +10,12 @@ metadata:
   annotations:
     external-dns.kubernetes.io/target: ${IP_ADDRESS},${IPV6_ADDRESS}
 spec:
-  gatewayClassName: cilium-public
+  gatewayClassName: envoy
   infrastructure:
+    parametersRef:
+      group: gateway.envoyproxy.io
+      kind: EnvoyProxy
+      name: public
     labels:
       bgp: "enabled"
     annotations:

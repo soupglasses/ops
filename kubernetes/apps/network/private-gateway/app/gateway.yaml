@@ -7,11 +7,13 @@ kind: Gateway
 metadata:
   name: private
   namespace: network
-  annotations:
-    external-dns.kubernetes.io/target: 172.21.68.11
 spec:
-  gatewayClassName: cilium-private
+  gatewayClassName: envoy
   infrastructure:
+    parametersRef:
+      group: gateway.envoyproxy.io
+      kind: EnvoyProxy
+      name: private
     labels:
       networking.finnes.dev/exposure: private
       bgp: "enabled"

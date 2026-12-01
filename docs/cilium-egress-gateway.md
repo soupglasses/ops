@@ -15,7 +15,7 @@ Cilium's installed configuration comes from the Ansible-managed
 [`rke2-cilium` HelmChartConfig](../ansible/roles/rke2/templates/rke2-cilium-config.yaml.j2).
 RKE2 owns the Cilium installation; Flux owns the post-bootstrap network resources.
 
-The deployed [public Cilium Gateway](../kubernetes/apps/network/cilium-gateway/README.md)
+The deployed [public Gateway](../kubernetes/apps/network/public-gateway/README.md)
 handles incoming HTTP and HTTPS traffic. It is separate from selecting an outbound
 source address for application pods. See [network topology](network-topology.md)
 for WAN routing, service VIPs and the retired VPS tunnel.

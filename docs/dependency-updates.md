@@ -14,7 +14,7 @@ changes. Node upgrades remain explicit maintenance through `task ansible:upgrade
 | RKE2 | Version and Linux amd64 archive SHA256 change together using the published release checksum attachment. Numeric `rke2rN` revisions are ordered as builds. |
 | Cilium | Remains bundled with RKE2. Kubeconform reads the selected release's chart metadata to use its exact Cilium schema. |
 | Kubernetes schemas | Kubeconform derives the Kubernetes version from RKE2. Renovate groups editor schema comments with that release; `task schemas:update` synchronizes manual updates and the pre-commit check rejects stale pins. Generated CRDs use that Kubernetes release's OpenAPI schema. |
-| Gateway API | All six CRD URLs carry the same release tag and immutable commit. Renovate updates both parts together. |
+| Gateway API, Envoy Gateway | All six CRD URLs carry the same release tag and immutable commit. Renovate updates both parts together, grouped with the Envoy Gateway controller and CRD charts. |
 | VictoriaMetrics, VictoriaLogs, Minecraft | Runtime and restore guard use the same pinned image. Each application's chart and image updates share a proposal. |
 | Vector | A coupled regex updates its separate tag and digest fields. The chart also uses the tag as a Kubernetes label, so it must remain a plain version. |
 | OpenEBS | Explicit image repository and `tag@sha256` let Renovate update the version and digest together with its chart. |
@@ -23,10 +23,11 @@ changes. Node upgrades remain explicit maintenance through `task ansible:upgrade
 | Ansible and ordinary workloads | Native pip, Ansible Galaxy, Flux, Helm-values and Kubernetes managers track requirements, charts and images, including both OpenLDAP container references. |
 | Grafana VictoriaLogs plugin | Its installed plugin version follows the upstream datasource release in the VictoriaMetrics proposal. |
 
-Renovate creates RKE2/Gateway API proposals without Dependency Dashboard approval;
-the group never automerges. Cilium updates arrive through the RKE2 proposal because
-RKE2 owns its chart, rather than through a separate Cilium Helm upgrade. Review the selected RKE2 release's bundled
-Cilium against the proposed Gateway API version, including optional TLSRoute CRDs.
+Renovate creates RKE2 proposals without Dependency Dashboard approval, and neither
+the RKE2 nor the Envoy Gateway group automerges. Cilium updates arrive through the
+RKE2 proposal because RKE2 owns its chart, rather than through a separate Cilium Helm
+upgrade. Review a proposed Gateway API version against Envoy Gateway's
+[compatibility matrix](https://gateway.envoyproxy.io/news/releases/matrix/).
 Grouping keeps changes visible together, but cannot establish upstream compatibility.
 Keep Kubernetes upgrades sequential and follow the backup and recovery checks in
 [RKE2 operations](rke2-operations.md).

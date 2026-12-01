@@ -9,7 +9,7 @@ SPDX-License-Identifier: MIT
 [PancakeSlicer](https://github.com/ZimengXiong/PancakeSlicer) slices models in the
 browser and sends prints to the Bambu Lab A1 mini. It is served at
 `https://pancake.home.finnes.dev` through the
-[private Gateway](../../network/cilium-private-gateway/README.md), so only the trusted
+[private Gateway](../../network/private-gateway/README.md), so only the trusted
 LAN and VPN can reach it.
 
 ## Sign-in

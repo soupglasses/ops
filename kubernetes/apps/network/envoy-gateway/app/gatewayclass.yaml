@@ -1,15 +1,15 @@
 # SPDX-FileCopyrightText: 2026 Sofie Finnes <sofie+git@finnes.dev>
 #
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: 0BSD
 
 apiVersion: gateway.networking.k8s.io/v1
 kind: GatewayClass
 metadata:
-  name: cilium-private
+  name: envoy
 spec:
-  controllerName: io.cilium/gateway-controller
+  controllerName: gateway.envoyproxy.io/gatewayclass-controller
   parametersRef:
-    group: cilium.io
-    kind: CiliumGatewayClassConfig
-    name: private
+    group: gateway.envoyproxy.io
+    kind: EnvoyProxy
+    name: envoy
     namespace: network

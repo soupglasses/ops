@@ -76,9 +76,15 @@
     },
     {
       description: "Review the bundled network stack before scheduling node maintenance",
-      matchPackageNames: ["rancher/rke2", "kubernetes-sigs/gateway-api"],
-      groupName: "RKE2 and Gateway API",
+      matchPackageNames: ["rancher/rke2"],
+      groupName: "RKE2",
       dependencyDashboardApproval: false,
+      automerge: false,
+    },
+    {
+      description: "Keep the Gateway API CRDs within Envoy Gateway's compatibility matrix",
+      matchPackageNames: ["kubernetes-sigs/gateway-api", "/envoyproxy/gateway-(crds-)?helm$/"],
+      groupName: "Envoy Gateway and Gateway API",
       automerge: false,
     },
     {
@@ -247,7 +253,7 @@
       description: "Gateway API CRD release tags and immutable commit references",
       customType: "regex",
       managerFilePatterns: [
-        "/kubernetes/apps/network/cilium-gateway/crds/kustomization\\.yaml$/"
+        "/kubernetes/apps/network/envoy-gateway/crds/kustomization\\.yaml$/"
       ],
       matchStrings: [
         "https://raw\\.githubusercontent\\.com/kubernetes-sigs/gateway-api/(?<currentDigest>[a-f0-9]{40})/[^\\s]+ # (?<currentValue>v\\d+\\.\\d+\\.\\d+)"

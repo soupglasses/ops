@@ -20,7 +20,16 @@ spec:
         - ports:
             - port: "8096"
               protocol: TCP
-    - fromEntities: [ingress, host]
+    - fromEntities: [host]
+      toPorts:
+        - ports:
+            - port: "8096"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: network
+            k8s:app.kubernetes.io/component: proxy
+            k8s:app.kubernetes.io/managed-by: envoy-gateway
       toPorts:
         - ports:
             - port: "8096"

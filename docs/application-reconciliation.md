@@ -79,7 +79,7 @@ again. Lost local preferences and playback history are not reconstructed by Cros
 
 Private application routing and split DNS preserve the public issuer name and TLS
 verification for internal OIDC clients without depending on WAN hairpin routing.
-See [Gateway ownership](../kubernetes/apps/network/cilium-private-gateway/README.md).
+See [Gateway ownership](../kubernetes/apps/network/private-gateway/README.md).
 
 ## Verification
 
