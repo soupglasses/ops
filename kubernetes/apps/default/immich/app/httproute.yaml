@@ -29,3 +29,7 @@ spec:
       backendRefs:
         - name: immich-server
           port: 2283
+      # Downloads of originals and archives outlast Envoy's 15-second default; the
+      # listener's idle timeout still ends stalled streams.
+      timeouts:
+        request: 0s
