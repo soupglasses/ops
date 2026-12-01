@@ -75,6 +75,8 @@
     - name: Resolve the Jellyfin hostname through public DNS
       ansible.builtin.command:
         argv: [dig, +short, A, '{{ private_gateway_hostname }}', '@1.1.1.1']
+      delegate_to: localhost
+      become: false
       register: private_gateway_dns
       changed_when: false
 
