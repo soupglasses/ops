@@ -52,4 +52,4 @@ spec:
       VOLSYNC_QUIESCE_TARGET_CONTAINER: immich-server
       # A transaction-consistent dump beside the originals; uploads continue during the snapshot.
       VOLSYNC_QUIESCE_CMD: /bin/bash /scripts/backup-database.sh
-      VOLSYNC_RESUME_CMD: "true"
+      VOLSYNC_RESUME_CMD: echo resume-noop
