@@ -22,8 +22,11 @@ spec:
             {{- $xr := getCompositeResource . -}}
             {{- $spec := $xr.spec -}}
             {{- $namespace := $xr.metadata.namespace -}}
-            {{- $extra := get . "extraResources" | default dict -}}
-            {{- $requirements := dict -}}
+            {{/* extraResources holds only the selections without a namespace once any exists. */}}
+            {{- $extra := get . "requiredResources" | default dict -}}
+            {{- $requirements := dict "routes" (dict "apiVersion" "gateway.networking.k8s.io/v1" "kind" "HTTPRoute" "matchLabels" (dict "uptimekuma.ops.finnes.dev/monitor" "true")) -}}
+            {{- $routes := dig "routes" "items" (list) $extra -}}
+            {{- $routeMonitors := dict -}}
             {{- $resolved := true -}}
             {{- $groups := list -}}
             {{- $page := getComposedResource . "page" -}}
@@ -43,6 +46,31 @@ spec:
                     {{- $resolved = false -}}
                   {{- else -}}
                     {{- $monitors = append $monitors (dict "id" (atoi $id) "sendUrl" false) -}}
+                  {{- end -}}
+                {{- end -}}
+              {{- end -}}
+              {{- if $group.gatewayRef -}}
+                {{- $hostnames := dict -}}
+                {{- range $item := $routes -}}
+                  {{- $route := $item.resource -}}
+                  {{- range $parent := $route.spec.parentRefs -}}
+                    {{- if and (eq $parent.name $group.gatewayRef.name) (eq ($parent.namespace | default $route.metadata.namespace) $group.gatewayRef.namespace) -}}
+                      {{- range $hostname := $route.spec.hostnames -}}
+                        {{- $_ := set $hostnames $hostname true -}}
+                      {{- end -}}
+                    {{- end -}}
+                  {{- end -}}
+                {{- end -}}
+                {{- range $hostname := keys $hostnames | sortAlpha -}}
+                  {{- $key := printf "route-%s" $hostname -}}
+                  {{- $monitor := getComposedResource $ $key -}}
+                  {{- $_ := set $routeMonitors $hostname (dict "key" $key "ready" false) -}}
+                  {{- $id := dig "status" "atProvider" "id" "" ($monitor | default dict) -}}
+                  {{- if and $monitor (eq (getResourceCondition "Ready" $monitor).Status "True") (eq (getResourceCondition "Synced" $monitor).Status "True") (regexMatch "^[1-9][0-9]*$" $id) -}}
+                    {{- $_ := set (get $routeMonitors $hostname) "ready" true -}}
+                    {{- $monitors = append $monitors (dict "id" (atoi $id) "sendUrl" false) -}}
+                  {{- else -}}
+                    {{- $resolved = false -}}
                   {{- end -}}
                 {{- end -}}
               {{- end -}}
@@ -76,6 +104,35 @@ spec:
               annotations:
                 gotemplating.fn.crossplane.io/ready: {{ $ready | ternary "True" "False" | quote }}
             status: {}
+            {{- range $hostname, $monitor := $routeMonitors }}
+            ---
+            apiVersion: uptimekuma.finnes.dev/v1alpha1
+            kind: HTTPMonitor
+            metadata:
+              name: {{ printf "%s-%s" $xr.metadata.name $hostname }}
+              namespace: {{ $namespace }}
+              annotations:
+                {{ setResourceNameAnnotation $monitor.key }}
+                gotemplating.fn.crossplane.io/ready: {{ $monitor.ready | ternary "True" "False" | quote }}
+            spec:
+              managementPolicies: {{ $spec.managementPolicies | toJson }}
+              providerConfigRef:
+                kind: ProviderConfig
+                name: {{ $spec.providerConfigRef.name }}
+              forProvider:
+                name: {{ $hostname }}
+                url: {{ printf "https://%s/" $hostname }}
+                interval: 60
+                retryInterval: 60
+                maxRetries: 0
+                timeout: 48
+                active: true
+                expiryNotification: false
+                ignoreTls: false
+                maxRedirects: 10
+                acceptedStatusCodes: [200-299]
+                method: GET
+            {{- end }}
             {{/* Retain the last working page if a referenced monitor is pending or missing. */}}
             {{- if or $resolved $page }}
             ---
