@@ -16,3 +16,4 @@ spec:
     - jellyfin.home.${DOMAIN}
     - pancake.home.${DOMAIN}
     - ha.home.${DOMAIN}
+    - immich.home.${DOMAIN}
