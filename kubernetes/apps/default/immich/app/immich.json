@@ -23,6 +23,7 @@
     "externalDomain": "https://immich.home.${DOMAIN}"
   },
   "storageTemplate": {
-    "enabled": true
+    "enabled": true,
+    "template": "{{y}}/{{MM}}/{{filename}}"
   }
 }

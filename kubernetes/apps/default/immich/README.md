@@ -43,8 +43,10 @@ kept on disk without its database entry. Immich's retention removes older dumps 
 kinds.
 
 The [storage template](https://docs.immich.app/administration/storage-template) files
-each original under `library/<storage label>/<year>/<date>/<filename>`, so the backed-up
-originals stay readable without Immich. Storage labels come from the
+each original under `library/<storage label>/<year>/<month>/<filename>`, so the
+backed-up originals stay readable without Immich. Dates rather than albums keep paths
+stable, since an asset in several albums follows the most recently created one. Immich
+adds a sequence number to a filename that is already taken. Storage labels come from the
 `preferred_username` claim when Immich creates an account. After changing the template,
 run **Storage Template Migration** in **Administration > Job Queues** to move existing
 files.
