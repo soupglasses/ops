@@ -9,7 +9,7 @@ spec:
   clientID: default.immich
   displayName: Immich
   # Immich makes members of `admin` administrators, so they need access too.
-  allowedGroups: [default.immich.user, admin]
+  allowedGroups: [immich.user, admin]
   redirectURIs:
     - https://immich.home.${DOMAIN}/auth/login
     - https://immich.home.${DOMAIN}/user-settings

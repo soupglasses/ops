@@ -19,7 +19,7 @@ stream, without authentication. It therefore listens on loopback only, and the s
 from the [oauth2-proxy component](../../../components/oauth2-proxy/README.md) is the
 pod's single entry point. The proxy signs users in through
 Canaille with the `default.pancakeslicer` client. Canaille admits only members of
-`default.pancakeslicer.user`; manage that membership in Canaille. The health endpoint
+`pancakeslicer.user`; manage that membership in Canaille. The health endpoint
 is the one path the proxy serves without a session, for the kubelet probes.
 
 ## Printer

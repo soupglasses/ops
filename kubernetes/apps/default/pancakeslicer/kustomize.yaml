@@ -45,7 +45,7 @@ spec:
     substitute:
       APP: *app
       OAUTH2_PROXY_CLIENT_ID: default.pancakeslicer
-      OAUTH2_PROXY_USER_GROUP: default.pancakeslicer.user
+      OAUTH2_PROXY_USER_GROUP: pancakeslicer.user
       OAUTH2_PROXY_DISPLAY_NAME: PancakeSlicer
       OAUTH2_PROXY_SUBDOMAIN: pancake.home
       OAUTH2_PROXY_UPSTREAM: http://127.0.0.1:6868
