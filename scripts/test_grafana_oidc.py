@@ -85,7 +85,7 @@ class GrafanaOIDC(unittest.TestCase):
                 "exp": int(time.time()) + 3600,
                 "email": code + "@example.invalid",
                 "groups": (
-                    ["monitoring.grafana-admins"] if member else ["unrelated-admins"]
+                    ["monitoring.grafana.admin"] if member else ["unrelated-admins"]
                 ),
             }
             if code == "missing":
@@ -153,7 +153,7 @@ class GrafanaOIDC(unittest.TestCase):
                                 else "outsider@example.invalid"
                             ),
                             "groups": (
-                                ["monitoring.grafana-admins"]
+                                ["monitoring.grafana.admin"]
                                 if member
                                 else ["unrelated-admins"]
                             ),

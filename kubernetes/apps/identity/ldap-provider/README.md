@@ -32,7 +32,9 @@ spec:
 ```
 
 The shared backend defaults to `directory`. Namespace labels and allowed LDAP
-bases restrict its use; shared entries use namespace-prefixed names. The runtime
+bases restrict its use; shared entries use namespace-prefixed names, and groups name
+a role as `<namespace>.<app>.<role>`. Applications in `default` leave out the
+namespace, as in `immich.user`. The runtime
 has read-only namespace access to evaluate these labels, which Crossplane's default
 provider permissions do not include. Groups default to `ou=groups`, service accounts
 to `ou=system`, under our directory suffix.

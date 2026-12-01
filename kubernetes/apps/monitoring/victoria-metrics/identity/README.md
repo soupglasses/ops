@@ -10,7 +10,7 @@ backend. Its only callback is `https://grafana.finnes.dev/login/generic_oauth`.
 Grafana reads the same encrypted client credential from a Secret volume; it never
 appears in Helm values or the generated Grafana ConfigMap.
 
-Only members of `monitoring.grafana-admins` can use this sign-in method. Eligible
+Only members of `monitoring.grafana.admin` can use this sign-in method. Eligible
 users receive Grafana server administrator access; missing or unrelated groups
 fail strict role mapping. Canaille's group claim contains LDAP group names, and
 its `sub` claim supplies the stable directory username. Authorization uses code

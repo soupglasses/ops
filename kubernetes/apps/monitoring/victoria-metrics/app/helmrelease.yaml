@@ -228,9 +228,9 @@ spec:
           email_attribute_path: email
           name_attribute_path: name
           groups_attribute_path: groups
-          allowed_groups: monitoring.grafana-admins
+          allowed_groups: monitoring.grafana.admin
           role_attribute_path: >-
-            contains(groups || `[]`, 'monitoring.grafana-admins') && 'GrafanaAdmin' || ''
+            contains(groups || `[]`, 'monitoring.grafana.admin') && 'GrafanaAdmin' || ''
           role_attribute_strict: true
           allow_assign_grafana_admin: true
           skip_org_role_sync: false

@@ -6,5 +6,5 @@ kind: GroupOfNames
 metadata:
   name: ${APP}-user-group
 spec:
-  cn: ${OAUTH2_PROXY_CLIENT_ID}.user
+  cn: ${OAUTH2_PROXY_USER_GROUP}
   description: Users permitted to sign in to ${OAUTH2_PROXY_DISPLAY_NAME:-${APP}}

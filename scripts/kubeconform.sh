@@ -30,6 +30,7 @@ export SECRET_AWS_SECRET_ACCESS_KEY=placeholder
 export OAUTH2_PROXY_CLIENT_ID=placeholder
 export OAUTH2_PROXY_SUBDOMAIN=placeholder
 export OAUTH2_PROXY_UPSTREAM=http://placeholder
+export OAUTH2_PROXY_USER_GROUP=placeholder.user
 
 KUBE_VERSION="$(awk '/^rke2_version:/ {split($2, version, "+"); sub(/^v/, "", version[1]); print version[1]}' \
     "$REPO_ROOT/ansible/inventories/home/group_vars/all/main.yml")"

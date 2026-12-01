@@ -25,7 +25,8 @@ Set these in the app's `kustomize.yaml` `postBuild.substitute`:
 | Var | Default | Notes |
 |---|---|---|
 | `APP` | required | Names the client resource and the Secret `${APP}-oauth2-proxy`. |
-| `OAUTH2_PROXY_CLIENT_ID` | required | `<namespace>.<app>`. The user group is `${OAUTH2_PROXY_CLIENT_ID}.user`. |
+| `OAUTH2_PROXY_CLIENT_ID` | required | `<namespace>.<app>`. |
+| `OAUTH2_PROXY_USER_GROUP` | required | The group whose members may sign in: `<app>.user` in `default`, otherwise `<namespace>.<app>.user`. |
 | `OAUTH2_PROXY_SUBDOMAIN` | required | The hostname the application is served at, without the cluster domain. |
 | `OAUTH2_PROXY_UPSTREAM` | required | Where the sidecar forwards signed-in requests, such as `http://127.0.0.1:8080`. |
 | `OAUTH2_PROXY_DISPLAY_NAME` | `${APP}` | The name Canaille shows on its consent page. |

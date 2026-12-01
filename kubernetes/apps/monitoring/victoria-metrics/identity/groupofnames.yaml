@@ -6,5 +6,5 @@ kind: GroupOfNames
 metadata:
   name: grafana-admins
 spec:
-  cn: monitoring.grafana-admins
+  cn: monitoring.grafana.admin
   description: Grafana administrators

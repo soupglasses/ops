@@ -9,7 +9,7 @@ spec:
   clientID: ${OAUTH2_PROXY_CLIENT_ID}
   displayName: ${OAUTH2_PROXY_DISPLAY_NAME:-${APP}}
   allowedGroups:
-    - ${OAUTH2_PROXY_CLIENT_ID}.user
+    - ${OAUTH2_PROXY_USER_GROUP}
   redirectURIs:
     - https://${OAUTH2_PROXY_SUBDOMAIN}.${DOMAIN}/oauth2/callback
   clientSecretRef:
