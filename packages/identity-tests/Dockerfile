@@ -7,7 +7,7 @@ RUN go mod download
 COPY integration ./integration
 RUN CGO_ENABLED=0 go test -c -trimpath -ldflags="-s -w" -buildvcs=false -p=2 -tags=system -o /out/integration ./integration
 
-FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS tests
+FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS tests
 LABEL org.opencontainers.image.source="https://github.com/soupglasses/ops"
 RUN apk add --no-cache openldap openldap-back-mdb openldap-overlay-memberof openldap-overlay-ppolicy openldap-overlay-refint openldap-clients python3 py3-pip && \
     apk add --no-cache --virtual .build python3-dev openldap-dev gcc musl-dev && \
