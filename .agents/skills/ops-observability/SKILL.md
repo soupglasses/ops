@@ -30,6 +30,6 @@ question is now answered and any known blind spots. Dashboard polish and unrelat
 coverage gaps belong in follow-up work.
 
 Repository starting points: `kubernetes/apps/monitoring/victoria-metrics/` owns the
-metrics stack, rules, and Grafana provisioning. Use `docs/application-dashboard.md`
-and `docs/node-dashboard.md` for dashboard semantics, and
+metrics stack, rules, and Grafana provisioning. Read the panel and variable descriptions
+in the dashboard JSON in its `app/configmap.yaml` for dashboard semantics, and
 `kubernetes/apps/monitoring/victoria-logs/README.md` for log fields and parser checks.

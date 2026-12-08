@@ -55,6 +55,7 @@ data:
           {
             "name": "app",
             "label": "App",
+            "description": "The pod's app.kubernetes.io/name label, falling back to app, k8s-app, then component. Pods and PVCs shared by selected apps count once.",
             "type": "query",
             "datasource": {
               "type": "prometheus",
@@ -503,6 +504,7 @@ data:
         {
           "id": 7,
           "title": "Configured backups",
+          "description": "VolSync ReplicationSources whose sourcePVC is mounted by the selected apps.",
           "type": "stat",
           "gridPos": {
             "x": 12,
@@ -812,7 +814,7 @@ data:
               "format": "table"
             }
           ],
-          "description": "Requests are summed across the app’s containers. A total limit appears only when every container has a positive limit. Otherwise the app is not fully limited. CPU: 100% equals one core.",
+          "description": "Requests are summed across the app's containers. A limit total shows only when every container sets that limit, otherwise a dash. CPU: 100% equals one core.",
           "fieldConfig": {
             "defaults": {
               "noValue": "—"
@@ -1087,7 +1089,7 @@ data:
             "graphMode": "none",
             "textMode": "auto"
           },
-          "description": "Age of the last successful VolSync backup for each PVC used by the selected apps. No data means no successful sync has been observed. Restore checks are recorded in the recovery runbook."
+          "description": "Age of the last successful VolSync backup for each PVC the selected apps mount. No data means no successful sync yet, and a successful sync does not prove the backup restores."
         },
         {
           "id": 12,
@@ -1430,7 +1432,7 @@ data:
             "sortOrder": "Descending",
             "dedupStrategy": "none"
           },
-          "description": "HTTP requests routed to the selected apps’ current pod IPs. Includes upstream namespace, service and ingress details. Earlier pods and requests rejected before backend selection are outside this view."
+          "description": "HTTP requests matched by the selected apps' current pod IPs; reload the dashboard to pick up new apps or backends. Requests to earlier pods or rejected before backend selection appear under the envoy app in network."
         }
       ]
     }
@@ -1826,7 +1828,7 @@ data:
               "sort": "desc"
             }
           },
-          "description": "App usage is stacked by namespace and app. The line shows total host usage. CPU: 100% equals one core. Memory: app working sets and host total minus available memory use different cache accounting."
+          "description": "App usage stacked by namespace and app, with pods that have no app label in an (unlabelled) group. 100% equals one core, so the stack and the node total line can exceed 100%."
         },
         {
           "id": 8,
@@ -1924,7 +1926,7 @@ data:
               "sort": "desc"
             }
           },
-          "description": "App usage is stacked by namespace and app. The line shows total host usage. CPU: 100% equals one core. Memory: app working sets and host total minus available memory use different cache accounting."
+          "description": "Container working sets stacked by namespace and app, with pods that have no app label in an (unlabelled) group. The host line is total minus available RAM, which counts cache differently, so the gap is not exact host overhead."
         },
         {
           "id": 9,
@@ -2157,6 +2159,7 @@ data:
         {
           "id": 15,
           "title": "Interface throughput",
+          "description": "Host interfaces only. Pod veths and Cilium devices are left out so the same traffic is not counted twice.",
           "type": "timeseries",
           "gridPos": {
             "x": 0,

@@ -34,10 +34,22 @@ Parser changes only apply to new entries.
 Parsed fields go under `log`, like `log.logger`, `log.thread` or a logfmt key such as
 `log.module`. OpenLDAP connection statistics keep their result code in `log.fields.err`.
 
-Some queries to start from:
+To search, pick `VictoriaLogs` in Grafana's Explore and write
+[LogsQL](https://docs.victoriametrics.com/victorialogs/logsql/). Field names with dots or
+slashes, like Kubernetes labels, need quotes. Some queries to start from:
 
 ```logsql
 level:="error"
+```
+
+```logsql
+kubernetes.pod_namespace:="default" "kubernetes.pod_labels.app.kubernetes.io/name":="minecraft"
+```
+
+A bare word or phrase searches the message:
+
+```logsql
+"kubernetes.pod_labels.app.kubernetes.io/name":="minecraft" "error"
 ```
 
 ```logsql
