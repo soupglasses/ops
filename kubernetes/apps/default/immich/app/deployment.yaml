@@ -31,12 +31,18 @@ spec:
         seccompProfile:
           type: RuntimeDefault
       initContainers:
-        - name: restore-database
+        - name: restore
           image: ghcr.io/immich-app/immich-server:v3.4.2@sha256:fc880c1bf665b4aab1e74c15e56ab871225989cd546536e6b77e771869af06bd
-          command: [/bin/bash, /scripts/restore-database.sh]
+          restartPolicy: Always
+          command: [/bin/bash, /scripts/restore.sh]
           env:
             - name: IMMICH_MEDIA_LOCATION
               value: /data
+            - name: IMMICH_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: immich-recovery
+                  key: api-key
             - name: PGHOST
               valueFrom:
                 secretKeyRef:
@@ -59,6 +65,18 @@ spec:
             readOnlyRootFilesystem: true
             capabilities:
               drop: [ALL]
+          # The server starts once the database is restored or found initialised.
+          startupProbe:
+            exec:
+              command: [test, -e, /tmp/started]
+            failureThreshold: 360
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 256Mi
           volumeMounts:
             - name: data
               mountPath: /data
@@ -70,6 +88,8 @@ spec:
               subPath: encoded-video
             - name: scripts
               mountPath: /scripts
+            - name: temporary
+              mountPath: /tmp
       containers:
         - name: immich-server
           image: ghcr.io/immich-app/immich-server:v3.4.2@sha256:fc880c1bf665b4aab1e74c15e56ab871225989cd546536e6b77e771869af06bd

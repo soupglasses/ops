@@ -15,6 +15,7 @@ resources:
   - ./httproute.yaml
   - ./oauth2client.yaml
   - ./persistentvolumeclaim.yaml
+  - ./secret.sops.yaml
   - ./service.yaml
 components:
   - ../../../../components/volsync
@@ -29,4 +30,4 @@ configMapGenerator:
         kustomize.toolkit.fluxcd.io/substitute: disabled
     files:
       - ./backup-database.sh
-      - ./restore-database.sh
+      - ./restore.sh

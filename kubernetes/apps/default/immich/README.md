@@ -56,11 +56,11 @@ Machine learning runs on the GPU through the `nvidia` RuntimeClass and the
 
 ## Restore
 
-When the server starts, `app/restore-database.sh` restores the newest dump in
-`/data/backups` if the database has never been initialised. It also marks empty
-thumbnail and video folders so Immich starts with them. A rebuilt cluster therefore
-needs no manual step: VolSync restores `immich`, CloudNativePG creates an empty
-database, and the server restores it before starting.
+Before the server starts, the `restore` sidecar runs `app/restore.sh`, which restores
+the newest dump in `/data/backups` if the database has never been initialised. It also
+marks empty thumbnail and video folders so Immich starts with them. A rebuilt cluster
+therefore needs no manual step: VolSync restores `immich`, CloudNativePG creates an empty
+database, and the sidecar restores it before the server starts.
 
 To restore after losing only the database, delete the cluster and let Flux recreate it:
 
@@ -78,5 +78,21 @@ task volsync:restore-at APP=immich NS=default WORKLOAD=deployment/immich-server 
   AT=<checkpoint-time> VERIFY_COMMAND="$RECOVERY_CHECK"
 ```
 
-After a restore, open **Administration > Job Queues** and run **Generate Thumbnails** and
-**Transcode Videos** with **Missing**. Immich also generates missing thumbnails nightly.
+Thumbnails and encoded videos are not backed up, and the restored database still lists
+the old files, so Immich's **Missing** runs and nightly jobs skip them. After restoring a
+dump, the sidecar waits for the server and starts **Generate Thumbnails** and **Transcode
+Videos** for every asset, as **All** in **Administration > Job Queues** does. Its log
+shows whether both started.
+
+The sidecar signs in with an Immich API key, which the `api-key` entry of
+`app/secret.sops.yaml` holds. Immich keeps API keys in its database, so every dump
+brings the key back with it. To replace the key, sign in as a member of `admin`, open
+**Account Settings > API Keys**, and create a key with only the `job.create` permission.
+Then write the secret again and encrypt it once:
+
+```bash
+sops --encrypt --in-place kubernetes/apps/default/immich/app/secret.sops.yaml
+```
+
+A dump written before the key existed, or after its owner left `admin`, makes Immich
+refuse the jobs. The sidecar logs the refusal; run both jobs with **All** by hand.

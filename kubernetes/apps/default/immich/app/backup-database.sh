@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: MIT
 #
 # Writes a database dump in the format and name of Immich's own backups, so its
-# retention, restore page and restore-database.sh treat both the same way.
+# retention, restore page and restore.sh treat both the same way.
 set -euo pipefail
 
 version=$(psql "$DB_URL" --no-psqlrc --tuples-only --no-align --command 'SHOW server_version' | cut -d ' ' -f 1)
