@@ -302,7 +302,6 @@ prove restorability.
 
 Recovery procedures: [clean bootstrap](cluster-bootstrap.md),
 [application volumes](../kubernetes/components/volsync/README.md#recovery-from-the-backup-repository).
-Rebuilding the pool as RAIDZ2 is tracked in [#30](https://github.com/soupglasses/ops/issues/30).
 
 References: [RKE2 upgrades](https://docs.rke2.io/upgrades/manual),
 [Cilium host firewall](https://docs.cilium.io/en/stable/security/host-firewall/).
