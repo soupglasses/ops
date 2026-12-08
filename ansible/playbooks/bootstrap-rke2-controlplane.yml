@@ -32,8 +32,8 @@
     - name: Require a supported host without obsolete restore options
       ansible.builtin.assert:
         that:
-          - ansible_distribution == 'Ubuntu'
-          - ansible_distribution_version is version('26.04', '>=')
+          - ansible_facts.distribution == 'Ubuntu'
+          - ansible_facts.distribution_version is version('26.04', '>=')
           - lookup('env', 'RKE2_RESTORE_SNAPSHOT') == ''
           - lookup('env', 'RKE2_BOOTSTRAP_MODE') == ''
           - rke2_restore_snapshot is not defined

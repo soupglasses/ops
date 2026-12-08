@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: 0BSD
 
-network_interface: "{{ ansible_default_ipv4.interface }}"
+network_interface: "{{ ansible_facts.default_ipv4.interface }}"
 network_ipv4_address: 172.21.71.10/24
 network_ipv4_gateway: 172.21.71.1
 network_ipv6_address: 2a13:e745:1ee8:71::10/64
