@@ -68,7 +68,6 @@ kubernetes/
     volsync/              # Backup replication templates
   clusters/               # Flux cluster configurations
     home/                 # Cluster-specific configs
-talos/                    # Talos Linux machine configs
 ansible/                  # Ubuntu, RKE2, and RouterOS host management
 .taskfiles/              # Task (taskfile.dev) automation
 ```
@@ -134,6 +133,10 @@ stringData:
 ```
 
 Bash-style defaults work: `${VAR:-default}`
+
+Kustomize writes a placeholder such as `"${PORT:=25575}"` without its quotes, so a number
+substituted into a string field arrives as an integer and the server rejects it. Tag the field
+`!!str ${PORT:=25575}`, or read it from a ConfigMap with `valueFrom`.
 
 ### HelmRelease Conventions
 

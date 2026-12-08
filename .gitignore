@@ -7,9 +7,6 @@
 *.key
 *.decrypted~*.yaml
 *.kubeconfig
-# Terraform/OpenTofu
-.terraform/
-*.tfstate*
 # Misc.
 .ansible/
 .private/
