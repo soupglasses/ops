@@ -89,5 +89,5 @@ host role and remount the preserved dataset. The NFS CSI StorageClass uses a fix
 `library` subdirectory and `onDelete: retain`. Recreating the media PVC rebinds that
 directory. Local snapshots, if present, do not survive NAS or pool loss.
 
-See [Jellyfin backup cleanup](jellyfin-backup-cleanup.md) for the one-time removal of
-old controllers and backup history after deploying this policy.
+Removing the retired backup history is tracked in
+[#148](https://github.com/soupglasses/ops/issues/148).

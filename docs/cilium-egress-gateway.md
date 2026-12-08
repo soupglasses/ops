@@ -18,9 +18,7 @@ RKE2 owns the Cilium installation; Flux owns the post-bootstrap network resource
 The deployed [public Gateway](../kubernetes/apps/network/public-gateway/README.md)
 handles incoming HTTP and HTTPS traffic. It is separate from selecting an outbound
 source address for application pods. See [network topology](network-topology.md)
-for WAN routing, service VIPs and the retired VPS tunnel.
+for WAN routing and service VIPs.
 
-The earlier dedicated-egress proposal targeted that retired VPS path. Its sample
-address and Talos configuration instructions are no longer applicable. If dedicated
-application egress becomes necessary, define the required destination routes, source
+If dedicated application egress becomes necessary, define the required destination routes, source
 address, node ownership and RouterOS policy before adding an egress gateway.

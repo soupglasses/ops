@@ -38,8 +38,7 @@ Backups are matched through the PVCs mounted by the selected apps and each Repli
 `sourcePVC`. The dashboard shows the last successful sync, native VolSync status,
 and median duration. Age and duration use neutral colors, while synchronization
 status shows whether VolSync reports a problem. Backup cadences vary by app.
-A successful sync does not establish restorability. Restore
-evidence is in [the recovery record](rke2-recovery-verification.md).
+A successful sync does not establish restorability.
 
 Active alerts match the selected apps, their pods, PVCs, and backup sources. The
 table shows pending and firing instances.

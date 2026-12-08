@@ -68,8 +68,7 @@ repository and restarts Jellyfin to load them, and manages their settings. See t
 Persistent applications normally restore missing data from independent S3 backups
 before starting. Use the [VolSync component contract](../kubernetes/components/volsync/README.md)
 for PVC restoration and application-consistent backups. A restore drill must verify
-usable application contents. See the
-[LDAP recovery pattern](openldap-volsync-migration.md) for consistency and ordering.
+usable application contents.
 
 Jellyfin is an explicit exception: rebuilding its configuration and media is cheaper
 than storing off-site backups. Surviving PVCs are preserved. On empty storage, the

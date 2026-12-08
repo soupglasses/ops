@@ -81,8 +81,9 @@ should not require editing unrelated documentation or incidental assertions.
 Backed-up application data must survive a clean rebuild from Git, off-cluster backups,
 and independently held recovery keys. For changes affecting recovery, preserve a rollback
 copy until restored application contents have been validated. Use the
-[VolSync contract](kubernetes/components/volsync/README.md) and
-[restore-drill example](docs/openldap-volsync-migration.md) for recovery changes.
+[VolSync contract](kubernetes/components/volsync/README.md) and its
+[restore procedure](kubernetes/components/volsync/README.md#recovery-from-the-backup-repository)
+for recovery changes.
 Use native database recovery where a volume copy cannot provide consistency.
 Backups must be well formed and simple to restore; add no scheduled checks, test
 frameworks or other verification beyond that without the owner's approval.
