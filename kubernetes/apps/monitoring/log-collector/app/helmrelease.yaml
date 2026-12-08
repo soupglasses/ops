@@ -223,7 +223,9 @@ spec:
             - extract_from: severity
               conditions:
                 - type: vrl
-                  source: 'assert_eq!(.level, "error") #magic___^_^___line assert_eq!(.source, "kubernetes")'
+                  source: |
+                    assert_eq!(.level, "error")
+                    assert_eq!(.source, "kubernetes")
         - name: klog warning
           inputs:
             - insert_at: parser
@@ -237,7 +239,9 @@ spec:
             - extract_from: severity
               conditions:
                 - type: vrl
-                  source: 'assert_eq!(.level, "warning") #magic___^_^___line assert_eq!(.source, "kubernetes")'
+                  source: |
+                    assert_eq!(.level, "warning")
+                    assert_eq!(.source, "kubernetes")
         - name: console debug
           inputs:
             - insert_at: parser
@@ -251,7 +255,9 @@ spec:
             - extract_from: severity
               conditions:
                 - type: vrl
-                  source: 'assert_eq!(.level, "debug") #magic___^_^___line assert_eq!(.source, "kubernetes")'
+                  source: |
+                    assert_eq!(.level, "debug")
+                    assert_eq!(.source, "kubernetes")
         - name: console lowercase info
           inputs:
             - insert_at: parser
@@ -309,7 +315,9 @@ spec:
             - extract_from: severity
               conditions:
                 - type: vrl
-                  source: 'assert_eq!(.level, "info") #magic___^_^___line assert_eq!(.source, "kubernetes")'
+                  source: |
+                    assert_eq!(.level, "info")
+                    assert_eq!(.source, "kubernetes")
         - name: minecraft
           inputs:
             - insert_at: parser
@@ -323,7 +331,9 @@ spec:
             - extract_from: severity
               conditions:
                 - type: vrl
-                  source: 'assert_eq!(.level, "info") #magic___^_^___line assert_eq!(.source, "kubernetes")'
+                  source: |
+                    assert_eq!(.level, "info")
+                    assert_eq!(.source, "kubernetes")
         - name: structured precedence
           inputs:
             - insert_at: parser
@@ -337,7 +347,9 @@ spec:
             - extract_from: severity
               conditions:
                 - type: vrl
-                  source: 'assert_eq!(.level, "warning") #magic___^_^___line assert_eq!(.source, "kubernetes")'
+                  source: |
+                    assert_eq!(.level, "warning")
+                    assert_eq!(.source, "kubernetes")
         - name: nested severity
           inputs:
             - insert_at: parser
@@ -351,7 +363,9 @@ spec:
             - extract_from: severity
               conditions:
                 - type: vrl
-                  source: 'assert_eq!(.level, "error") #magic___^_^___line assert_eq!(.source, "kubernetes")'
+                  source: |
+                    assert_eq!(.level, "error")
+                    assert_eq!(.source, "kubernetes")
         - name: unstructured
           inputs:
             - insert_at: parser
@@ -365,7 +379,9 @@ spec:
             - extract_from: severity
               conditions:
                 - type: vrl
-                  source: 'assert_eq!(.level, "unknown") #magic___^_^___line assert_eq!(.source, "kubernetes")'
+                  source: |
+                    assert_eq!(.level, "unknown")
+                    assert_eq!(.source, "kubernetes")
         - name: journal priority
           inputs:
             - insert_at: severity

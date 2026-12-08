@@ -40,6 +40,14 @@ repos:
         language: system
         types: [yaml]
         stages: [pre-commit]
+      # retain_line_breaks leaks this placeholder into quoted and folded scalars that span a
+      # blank line: https://github.com/google/yamlfmt/issues/280
+      - id: yamlfmt-line-marker
+        name: no yamlfmt line-break placeholders
+        entry: '#magic___\^_\^___line'
+        language: pygrep
+        types: [yaml]
+        stages: [pre-commit]
       - id: verify-push-signatures
         name: verify pushed commit signatures
         entry: scripts/verify-push-signatures.sh
