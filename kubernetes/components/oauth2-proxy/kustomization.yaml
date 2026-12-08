@@ -28,7 +28,7 @@ patches:
                   - --client-id=${OAUTH2_PROXY_CLIENT_ID}
                   - --client-secret-file=/etc/secrets/oauth2-proxy/client-secret
                   - --cookie-secret-file=/etc/secrets/oauth2-proxy/cookie-secret
-                  - --redirect-url=https://HOSTNAME/oauth2/callback
+                  - --redirect-url=https://${OAUTH2_PROXY_SUBDOMAIN}.${DOMAIN}/oauth2/callback
                   - --code-challenge-method=S256
                   - --email-domain=*
                   - --skip-provider-button
@@ -71,22 +71,3 @@ patches:
               - name: oauth2-proxy
                 secret:
                   secretName: ${APP}-oauth2-proxy
-replacements:
-  - source:
-      kind: HTTPRoute
-      fieldPath: spec.hostnames.0
-    targets:
-      - select:
-          kind: Deployment
-        fieldPaths:
-          - spec.template.spec.initContainers.[name=oauth2-proxy].args.[=--redirect-url=https://HOSTNAME/oauth2/callback]
-        options:
-          delimiter: /
-          index: 2
-      - select:
-          kind: OAuth2Client
-        fieldPaths:
-          - spec.redirectURIs.0
-        options:
-          delimiter: /
-          index: 2

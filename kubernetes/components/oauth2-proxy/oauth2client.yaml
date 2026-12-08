@@ -11,7 +11,7 @@ spec:
   allowedGroups:
     - ${OAUTH2_PROXY_USER_GROUP}
   redirectURIs:
-    - https://HOSTNAME/oauth2/callback
+    - https://${OAUTH2_PROXY_SUBDOMAIN}.${DOMAIN}/oauth2/callback
   clientSecretRef:
     name: ${APP}-oauth2-proxy
     key: client-secret
