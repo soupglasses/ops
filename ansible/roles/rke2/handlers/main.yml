@@ -8,6 +8,14 @@
     state: restarted
   listen: Restart logind
 
+# The helper subscribes to logind's PrepareForShutdown signal once, so after a logind restart it holds
+# its shutdown delay lock until the timeout.
+- name: Restart the unattended-upgrades shutdown helper after logind
+  ansible.builtin.systemd_service:
+    name: unattended-upgrades
+    state: restarted
+  listen: Restart logind
+
 - name: Restart RKE2
   ansible.builtin.systemd_service:
     name: rke2-server

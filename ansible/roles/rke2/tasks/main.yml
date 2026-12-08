@@ -95,6 +95,27 @@
     - Restart logind
     - Restart RKE2
 
+- name: Create the RKE2 unit drop-in directory
+  ansible.builtin.file:
+    path: /etc/systemd/system/rke2-server.service.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+# Kubelet stops etcd during graceful shutdown, RKE2 then exits, and systemd would restart it and its
+# pods while logind still delays the shutdown.
+- name: Keep RKE2 from restarting once the host prepares to shut down
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/rke2-server.service.d/50-ansible-shutdown.conf
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      [Service]
+      ExecCondition=/bin/sh -c '[ "$$(busctl get-property org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager PreparingForShutdown)" != "b true" ]'
+  notify: Restart RKE2
+
 - name: Remove any legacy rendered BGP authentication manifest
   ansible.builtin.file:
     path: /var/lib/rancher/rke2/server/manifests/cilium-bgp-auth-secrets.yaml
