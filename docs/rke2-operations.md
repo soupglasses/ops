@@ -226,7 +226,8 @@ migration alone does not require changing the host policy.
 
 Inspect `task ansible:check` before applying host configuration. Unattended upgrades
 install security and stable updates nightly, and a later nightly check reboots the host
-when an update requires it and Livepatch cannot cover it. Kubelet's graceful node shutdown then stops
+when an update requires it and Livepatch cannot cover it. Both times are set together in
+the [`os_hardening` defaults](../ansible/roles/os_hardening/defaults/main.yml). Kubelet's graceful node shutdown then stops
 workloads first, within `rke2_shutdown_grace_period_workloads` seconds, and the control
 plane and system pods last, within `rke2_shutdown_grace_period_system` seconds. Workloads
 come first because the `workload` PriorityClass gives every pod without a class a
