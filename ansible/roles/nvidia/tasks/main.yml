@@ -32,12 +32,15 @@
     fail_msg: Select a series printed by `ubuntu-drivers list --gpgpu`, such as 595-server-open.
   when: nvidia_driver_series | length > 0
 
-# The packages `ubuntu-drivers install --gpgpu` selects: signed prebuilt modules and the headless userspace.
+# The packages `ubuntu-drivers install --gpgpu` selects: signed prebuilt modules and the headless userspace,
+# plus the NVENC and NVDEC libraries it leaves out, which containers requesting the video capability need.
 - name: Install the selected NVIDIA driver
   ansible.builtin.apt:
     name:
       - linux-modules-nvidia-{{ nvidia_driver_series }}-generic
       - nvidia-headless-no-dkms-{{ nvidia_driver_series }}
+      - libnvidia-encode-{{ nvidia_driver_series | regex_replace('-open$') }}
+      - libnvidia-decode-{{ nvidia_driver_series | regex_replace('-open$') }}
     state: present
   when: nvidia_driver_series | length > 0
 
