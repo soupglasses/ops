@@ -4,90 +4,48 @@ SPDX-FileCopyrightText: 2026 Sofie Finnes <sofie+git@finnes.dev>
 SPDX-License-Identifier: 0BSD
 -->
 
-# Ubuntu and RKE2 host management
+# Host management
 
-Ansible provisions one Ubuntu host. RKE2 owns the control plane and bundled charts;
-Flux owns applications and network policies. RouterOS is managed natively.
+Ansible manages the Ubuntu host `nas`. `site.yml` converges its CIS-oriented baseline, ZFS,
+NFS media storage, the NVIDIA driver and RKE2. Networking, the host firewall, RKE2 upgrades
+and the Flux handoff have their own playbooks. Run them through `task ansible:*` from the
+repository root.
 
-## Commands
-
-Run tasks from the repository root. mise creates the Python environment and puts it on
-`PATH`, and `ansible:deps` installs the pinned packages into it:
-
-```bash
-mise install
-task ansible:deps
-task ansible:test
-```
-
-| Task | Purpose |
-| --- | --- |
-| `rke2:bootstrap` | Cluster-only bootstrap; running clusters are unchanged, stopped hosts prompt for OpenEBS cleanup |
-| `rke2:uninstall NODE=nas` | Hold completed backups, then invoke RKE2's supplied uninstaller |
-| `volsync:resume NODE=nas` | Resume a held surviving cluster after checking application storage |
-| `ansible:bootstrap-flux` | Resume the Flux handoff after host setup |
-| `ansible:network -- -e initial_ansible_host=172.21.71.254` | Explicit initial network handoff |
-| `ansible:check` | Preview host configuration |
-| `ansible:apply` | Maintain the host at its pinned RKE2 version |
-| `ansible:upgrade -- -e rke2_recovery_verified=true -e rke2_upgrade_reviewed=true` | Upgrade after recovery and release review |
-| `ansible:verify` | Read-only host and platform checks |
-| `ansible:firewall:configure` | Load the host firewall with a timed rollback |
-| `ansible:firewall:verify` | Fresh dual-stack connections and enforced policy checks |
-
-Use console access for networking changes. Never override `ansible_host` during the
-handoff: `initial_ansible_host` lets the play reconnect at the final address.
-The controller's SSH configuration must resolve `nas` to the host, its login and its
-identity, and its `known_hosts` must hold a verified key for every address it connects to.
-
-Routine apply does not manage networking, router configuration or host-firewall mode.
-An installed RKE2 version mismatch fails with instructions to use the upgrade task.
-Changed RKE2 configuration can still restart the service; inspect check mode first.
+The controller's SSH configuration must resolve `nas` to the host, an account with sudo
+access and its key, and `known_hosts` must hold a verified key for every address used.
+Ansible creates no login of its own. On a replacement OS, set up that login through the
+installer or console first.
 
 ## Credentials
 
-Keep the existing encrypted inventory at
-`inventories/home/group_vars/all/secrets.sops.yaml`. Its keys are:
+`inventories/home/group_vars/all/secrets.sops.yaml` holds `rke2_token`,
+`cilium_bgp_ipv4_password` and `cilium_bgp_ipv6_password`. `ansible:check`,
+`ansible:apply` and the cold path of `rke2:bootstrap` decrypt it, and need the existing age
+identity. `ansible:bootstrap-flux` also decrypts the Flux credentials, so it needs the age
+identity too. To run `site.yml` directly, set
+`ANSIBLE_VARS_ENABLED=host_group_vars,community.sops.sops`.
 
-- `rke2_token`;
-- `cilium_bgp_ipv4_password`, `cilium_bgp_ipv6_password`.
-
-Application backup credentials come from the encrypted cluster configuration, independently of etcd.
-
-`ansible:check` and `ansible:apply` enable the SOPS vars plugin and require the
-existing age identity. `rke2:bootstrap` checks service state before loading credentials;
-on a running cluster it exits without changes. On the cold path it explicitly loads
-the encrypted host inventory, then uses protected operator-only lookups for Flux
-credentials. Upgrade uses the configuration already installed on the host and explicitly
-disables that plugin. Syntax/lint, network and verification do not enable
-decryption. Direct operator invocations of
-`site.yml` also need `ANSIBLE_VARS_ENABLED=host_group_vars,community.sops.sops`.
-Never pass credentials as command arguments or print rendered secret configuration.
-
-The host adapter maintains `cilium-bgp-ipv4-auth` and `cilium-bgp-ipv6-auth` in
-`kube-system`, each with key `password`. Keep the corresponding RouterOS peer
-passwords unchanged. Rotation uses the procedure in
+The BGP passwords become the `cilium-bgp-ipv4-auth` and `cilium-bgp-ipv6-auth` Secrets in
+`kube-system` and must match the RouterOS peers. Rotate them with the procedure in
 [RouterOS operations](../docs/routeros-bgp-config.md).
 
-Host tasks connect as the account and key that the controller's SSH configuration gives
-`nas`. The account must already have sudo access. Ansible does not create another login or manage Sofie's keys.
+## Changing the host
 
-On a replacement OS, establish this login through the installer or console before
-running host setup. Keep its public key and recovery access independently available.
+> [!WARNING]
+> `ansible:apply` restarts RKE2 when its configuration changes. Run `ansible:check` first.
 
-## Storage and recovery
+`ansible:apply` does not touch networking, router configuration or the host firewall, and
+refuses to change the installed RKE2 version. Upgrade RKE2 with `ansible:upgrade`, which
+requires `-e rke2_recovery_verified=true -e rke2_upgrade_reviewed=true`.
 
-The ZFS role imports the existing pool without mounting legacy datasets and creates
-only the isolated `zfspool/k8s` parent when enabled. It never destroys a pool or adopts
-old PVC datasets. Preserve those datasets until recovery is proven independently.
+Change networking from a console. For the first handoff from the installer's address, pass
+`-- -e initial_ansible_host=172.21.71.254` to `ansible:network`, never an `ansible_host`
+override, so the play reconnects at the final address.
 
-The NVIDIA role installs the driver series selected in `nvidia_driver_series`, checked
-against `ubuntu-drivers list --gpgpu`, and the
-[NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html).
-Installing the toolkit restarts RKE2, which then registers the `nvidia` runtime used by
-the `nvidia` RuntimeClass. Applications and device plugins remain Flux-owned.
+The ZFS role imports the existing pool without mounting old datasets and never destroys a
+pool or adopts old PVC datasets. Installing the NVIDIA Container Toolkit restarts RKE2 to
+register the `nvidia` runtime.
 
-Start with the [step-by-step bootstrap guide](../docs/cluster-bootstrap.md).
-
-See [cluster operations](../docs/rke2-operations.md) for bootstrap, maintenance,
-host firewall and recovery. The existing OS controls are recorded in
+See the [bootstrap guide](../docs/cluster-bootstrap.md) and
+[cluster operations](../docs/rke2-operations.md); the OS controls are mapped in
 [the CIS mapping](../docs/cis-control-mapping.md).

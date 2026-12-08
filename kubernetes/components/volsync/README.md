@@ -6,16 +6,12 @@ SPDX-License-Identifier: 0BSD
 
 # components/volsync
 
-Per-app PVC backup + auto-restore-on-PVC-create against a restic S3 repo.
+Backs up an application's PVC to its own restic repository in S3, and restores it
+automatically when the PVC is created. The PVC's `dataSourceRef` points at a one-shot
+ReplicationDestination, so a new claim does not bind until its restore is ready.
 
-## Resources
-
-| File | Purpose |
-|---|---|
-| `persistentvolumeclaim.yaml` | The PVC the app consumes. `dataSourceRef` points at the RD so populator restores it on creation. Flux never prunes it: after removing an app, delete its PVC by hand. |
-| `replicationsource.yaml` | RS: scheduled backup of the source PVC into restic. |
-| `replicationdestination.yaml` | RD: restores from restic into an internal volume and exposes a `latestImage` snapshot for the populator. |
-| `secret.yaml` | Restic credentials (repo URL + password + S3 creds) templated from `cluster-secrets`. |
+> [!NOTE]
+> Flux never prunes the PVC. After removing an application, delete its PVC by hand.
 
 ## Consuming app contract
 
@@ -23,99 +19,56 @@ Set these in the app's `kustomize.yaml` `postBuild.substitute`:
 
 | Var | Default | Notes |
 |---|---|---|
-| `APP` | required | PVC name = `${APP}`; RD name = `${APP}-dst`. |
+| `APP` | required | PVC name `${APP}`; ReplicationDestination `${APP}-dst`. |
 | `VOLSYNC_CAPACITY` | `5Gi` | PVC size. |
-| `VOLSYNC_CACHE_CAPACITY` | `10Gi` | Disposable restic cache size. |
-| `VOLSYNC_CACHE_SNAPSHOTCLASS` | `openebs-zfs` | Cache StorageClass; ZFS enforces capacity independently of the root filesystem. |
-| `VOLSYNC_STORAGECLASS` | `openebs-zfs` | Must support CSI snapshots (RS `copyMethod: Snapshot`). |
+| `VOLSYNC_CACHE_CAPACITY` | `10Gi` | Restic cache. It must hold the repository's metadata, not a fraction of the volume. |
+| `VOLSYNC_CACHE_SNAPSHOTCLASS` | `openebs-zfs` | Cache StorageClass. |
+| `VOLSYNC_STORAGECLASS` | `openebs-zfs` | Must support CSI snapshots. |
 | `VOLSYNC_SNAPSHOTCLASS` | `openebs-zfs-snapshot` | Matching VolumeSnapshotClass. |
-| `VOLSYNC_SCHEDULE` | `15 6 * * *` | Cron for the RS backup. |
+| `VOLSYNC_SCHEDULE` | `15 6 * * *` | Backup schedule. |
 
-The cache must fit the repository’s non-pruned metadata, rather than a fixed fraction
-of the live volume. The 10 GiB default provides headroom; it is not an eviction limit.
-See [VolSync cacheCapacity](https://volsync.readthedocs.io/en/stable/usage/restic/index.html#backup-options).
+## Backups before maintenance
 
-## Run backups before maintenance
-
-From the repository root, trigger every scheduled restic ReplicationSource and wait:
+Trigger every scheduled backup and wait for all of them:
 
 ```bash
 task volsync:replication-sync
-```
-
-The command shows each application's progress and a periodic completion count. It
-waits for any existing run to finish before requesting a fresh backup, and returns
-success only after every requested run reports a newer successful completion.
-The default timeout is thirty minutes for the batch. To change it or select one
-namespace:
-
-```bash
 task volsync:replication-sync TIMEOUT=1h
 task volsync:replication-sync -- --namespace identity
 ```
 
-Paused sources, non-restic sources, missing schedules and existing manual overrides
-are reported as errors. On completion, failure, timeout or interruption, the helper
-removes only its own manual trigger and preserves schedules. Interruption does not
-cancel controller jobs; existing quiesce watchers remain responsible for resuming
-applications. A nonzero exit means the batch is not a completed recovery checkpoint.
+It succeeds only when every source reports a newer successful backup, and reports paused,
+unscheduled, non-restic or already-triggered sources as errors. However it ends, it removes only its own
+trigger; interrupting it does not cancel backups already running. It checks every source
+before triggering any, so one bad source stops the batch, and it waits for a running backup
+to finish before requesting a new one. A nonzero exit means the batch is not a recovery
+checkpoint.
 
-This uses VolSync's [manual-trigger API](https://volsync.readthedocs.io/en/stable/usage/triggers.html)
-through `kubectl`. The native `kubectl volsync replication sync` manages saved rsync
-relationships and reapplies their configuration; it does not target these Git-managed
-restic sources. Application quiesce hooks, snapshots, uploads and retention remain
-owned by the existing controllers.
-
-This command confirms backup execution, not restorability. Before a destructive
-recovery drill, verify application restores and independently preserved recovery keys,
-then follow the [clean bootstrap guide](../../../docs/cluster-bootstrap.md).
-Etcd snapshots are not part of recovery. The backup command does not reset RKE2.
+To inspect a repository directly, `task volsync:restic APP=<app> -- snapshots` runs restic
+with the shared backup credentials from `flux-system/cluster-secrets`.
 
 ## Restore before first start
 
-The populator blocks PVC binding until the ReplicationDestination has a `latestImage`.
-VolSync can initialize a missing repository and publish an **empty** image when no
-snapshot matches. A Bound PVC or successful mover therefore does not prove recovery.
-This component has no empty-seed Job. OpenLDAP and Minecraft additionally check for
-their database/world files before starting; their backup hooks withhold the snapshot
-trigger when the application is unavailable or backup preparation fails.
+> [!WARNING]
+> VolSync publishes an **empty** volume when the repository has no snapshot. A Bound PVC or
+> a successful mover does not prove recovery.
 
-For existing applications, confirm a known-good off-cluster backup before reconciliation.
-For a genuinely new application, explicitly initialize and validate its data, take the
-first backup, then adopt this component. Never use that path to bypass missing history.
-See [the recovery sequence](../../../docs/rke2-operations.md#application-recovery).
+For an existing application, confirm a known-good off-cluster backup before reconciling. For
+a new application, initialize and check its data and take the first backup before adopting
+this component; never use that path to work around missing history. OpenLDAP and Minecraft
+also refuse to start without their data. See
+[the recovery sequence](../../../docs/rke2-operations.md#application-recovery).
 
 ## Recovery from the backup repository
 
-Normal operation only backs up and prunes through the ReplicationSource. There are
-no scheduled repository checks or restore-image refreshes. Each application's
-restic repository is its off-cluster recovery source; local snapshots are not a
-replacement for that repository.
+Each application's restic repository is its off-cluster recovery source. Nothing checks the
+repositories or refreshes the restore image on a schedule; normal operation only backs up and
+prunes. On a clean cluster, the ReplicationDestination and the PVC are created together and
+the latest backup is restored once. For a storage rebuild on a running cluster, recreate the
+destination as well as the PVC so that restore runs again.
 
-A clean cluster creates the one-shot ReplicationDestination and the PVC together.
-The destination pulls the latest backup, and the populator blocks PVC binding until
-that restore is ready. The destination has no recurring trigger.
-
-For PVC-only recovery on an existing cluster, use `scripts/volsync-restore.sh`
-through the tasks below. It requests a fresh restore from the same repository
-before replacing the claim. Deleting only the PVC can reuse the destination's old
-local image; it does not request the latest remote backup. For a complete storage
-rebuild, recreate the destination as well as the PVC so the one-shot restore runs.
-
-The helper suspends the application's Flux Kustomization, HelmRelease and backup
-source. For an operator-owned VMSingle it also pauses the operator resource. It
-stops the workload, requires every selected pod to terminate, creates a ready
-**Retain** rollback snapshot, and replaces the claim with the same declared recovery
-source. Application validation runs before these holds are released. Preexisting
-holds remain in place. Failure or interruption after shutdown leaves writers stopped,
-controllers held, and the rollback snapshot retained; inspect the failed operation
-before manually releasing its `ops.soupglasses.dev/recovery-operation` annotations.
-
-`VERIFY_COMMAND` is required. It runs locally with `APP`, `NS`, and `WORKLOAD` exported
-and must fail unless known restored contents are usable through the application.
-A readiness response or directory existing is insufficient. Use a reviewed check
-for a known world, directory identity and group, metric series, or log record.
-Do not put credentials in this argument or print them from the check.
+To restore a PVC on a running cluster, use the restore tasks. Deleting only the PVC can
+reuse the destination's old local image instead of the latest backup.
 
 ```bash
 task volsync:restore APP=minecraft VERIFY_COMMAND="$RECOVERY_CHECK"
@@ -124,44 +77,43 @@ task volsync:restore-at APP=minecraft AT=<checkpoint-time> VERIFY_COMMAND="$RECO
 # OpenLDAP uses APP=openldap-directory NS=identity WORKLOAD=deployment/openldap.
 ```
 
-`RECOVERY_CHECK` is an operator-supplied command, not a bundled acceptance test. For a data
-migration rollback, pair the pre-upgrade data checkpoint with its original image
-and configuration. Stop writers and keep controllers held while preparing that
-state; rolling back only the image against migrated data is unsafe. The helper does
-not automatically choose an image, undo schema changes, or prove downgrade support.
-Keep backups paused until the restored application's contents and desired Git state
-agree. The retained snapshot preserves the state immediately **before restore**;
-it does not replace a known-good **pre-upgrade** off-cluster checkpoint.
+The task suspends the application's Flux resources and backup source, stops the workload,
+takes a **Retain** rollback snapshot and replaces the claim. It releases its holds only after
+`VERIFY_COMMAND` passes; holds that existed before it started stay in place. If it fails or
+is interrupted after stopping the workload, writers stay stopped and the holds and rollback
+snapshot remain. An earlier failure can leave the restore trigger and recovery lock behind,
+which the task reports. Inspect the failure before releasing the
+`ops.soupglasses.dev/recovery-operation` annotations by hand.
 
-After validation, patch the retained snapshot's bound `VolumeSnapshotContent`
-deletion policy to `Delete` before deleting the `VolumeSnapshot`; otherwise its
-backend ZFS snapshot remains. Do not discard either recovery point during diagnosis.
+`VERIFY_COMMAND` runs locally with `APP`, `NS` and `WORKLOAD` exported. It must fail unless
+known contents are usable through the application, such as a known world, directory entry,
+metric series or log record; a ready pod or an existing directory is not enough. Keep
+credentials out of the command and its output.
 
-## Recovery checks in CI
+> [!CAUTION]
+> To roll back a data migration, restore the pre-upgrade checkpoint together with its
+> original image and configuration, with writers stopped and controllers held while you
+> prepare it. Rolling back only the image against migrated data is unsafe, and the task
+> does not undo schema changes or prove downgrade support. The rollback snapshot is the state just before the restore, not a pre-upgrade
+> checkpoint. Keep backups paused until the restored contents match the desired Git state.
 
-The path-scoped Application recovery workflow runs the restore CLI's controller,
-concurrency and failure cases.
+Keep both the rollback snapshot and the backup while diagnosing a failure. After validating,
+set the rollback snapshot's bound `VolumeSnapshotContent` deletion policy to
+`Delete` before deleting the `VolumeSnapshot`, or the ZFS snapshot stays behind.
 
-The OpenLDAP workflow runs its production backup hook on a synthetic directory,
-imports the paired exports into new native databases, and checks password login,
-group membership, directory access and rollback of a later attribute change.
-These tests use no cluster credentials or production data. Run them locally with:
+## Testing restores
+
+CI runs the restore task's controller, concurrency and failure cases, and restores a
+synthetic OpenLDAP directory from its production backup hook. Run the OpenLDAP check locally
+with:
 
 ```bash
 OPENLDAP_ACCESS_TEST=1 mise exec -- python3 -m unittest scripts.test_openldap_access.NativeAccess.test_native_backup_restores_identity_password_and_group_membership -v
 ```
 
-These checks do not prove CSI/populator races, S3 availability, independent cold
-credentials, protected historical backups, or Minecraft world recovery. Live backup
-success is not restore proof. Track those gaps in
-[#121](https://github.com/soupglasses/ops/issues/121),
-[#123](https://github.com/soupglasses/ops/issues/123),
-[#127](https://github.com/soupglasses/ops/issues/127),
-[#128](https://github.com/soupglasses/ops/issues/128) and
-[#129](https://github.com/soupglasses/ops/issues/129).
-Jellyfin configuration/media and VictoriaLogs intentionally have no backups and are excluded.
+These do not cover S3, cold credentials or real application data, and a successful live
+backup is not proof of restore.
 
-For standalone restic checks, VolSync's `backup .` stores relative volume contents:
-restore `config/`, `db/` and `backup/` into the chosen data directory, without an extra
-`data/` archive prefix. Assert required files exist before native validation; a restore
-whose include filters match nothing can still exit successfully.
+For a standalone restic restore, the archive holds the volume's contents without a prefix:
+restore `config/`, `db/` and `backup/` into the data directory. Check that the expected
+files exist, since a restore whose filters match nothing still succeeds.

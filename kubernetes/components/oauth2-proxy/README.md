@@ -6,17 +6,10 @@ SPDX-License-Identifier: MIT
 
 # components/oauth2-proxy
 
-Canaille sign-in for an application that has no login of its own. The component adds
-an [oauth2-proxy](https://oauth2-proxy.github.io/oauth2-proxy/) sidecar to the
-application's Deployment and registers the matching client with the directory.
-
-## Resources
-
-| File | Purpose |
-|---|---|
-| `kustomization.yaml` | Patches the `oauth2-proxy` sidecar, listening on port 4180, into every Deployment in the application. |
-| `oauth2client.yaml` | Registers the client with Canaille and restricts it to the user group. |
-| `groupofnames.yaml` | The group whose members may sign in. Manage its membership in Canaille. |
+Canaille sign-in for an application that has no login of its own. The component adds an
+[oauth2-proxy](https://oauth2-proxy.github.io/oauth2-proxy/) sidecar on port 4180 to the
+application's Deployments, registers the client with Canaille and declares the group whose
+members may sign in. Manage that membership in Canaille.
 
 ## Consuming app contract
 
