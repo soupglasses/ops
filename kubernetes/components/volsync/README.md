@@ -12,7 +12,7 @@ Per-app PVC backup + auto-restore-on-PVC-create against a restic S3 repo.
 
 | File | Purpose |
 |---|---|
-| `persistentvolumeclaim.yaml` | The PVC the app consumes. `dataSourceRef` points at the RD so populator restores it on creation. |
+| `persistentvolumeclaim.yaml` | The PVC the app consumes. `dataSourceRef` points at the RD so populator restores it on creation. Flux never prunes it: after removing an app, delete its PVC by hand. |
 | `replicationsource.yaml` | RS: scheduled backup of the source PVC into restic. |
 | `replicationdestination.yaml` | RD: restores from restic into an internal volume and exposes a `latestImage` snapshot for the populator. |
 | `secret.yaml` | Restic credentials (repo URL + password + S3 creds) templated from `cluster-secrets`. |
