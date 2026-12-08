@@ -11,6 +11,7 @@ spec:
   forProvider:
     hardwareAccelerationType: nvenc
     enableHardwareEncoding: true
+    allowHevcEncoding: true
     # The codecs the node's Turing GPU decodes in hardware.
     hardwareDecodingCodecs: [h264, hevc, mpeg2video, vc1, vp8, vp9]
     enableDecodingColorDepth10Hevc: true
