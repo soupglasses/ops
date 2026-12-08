@@ -14,7 +14,7 @@ spec:
     kind: ProviderConfig
     name: default
   forProvider:
-    name: Auth
+    name: auth.finnes.dev
     url: https://auth.finnes.dev/
     interval: 60
     retryInterval: 60
