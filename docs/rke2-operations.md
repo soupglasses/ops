@@ -149,55 +149,15 @@ For a genuinely new application, create and validate its initial dataset explici
 back it up to its new restic repository, then enable the normal restore-on-create
 component. Do not bypass recovery by initializing an application with missing history.
 
-### Metrics and log recovery
+### Metrics and logs
 
-Vector collects Kubernetes container logs, including VictoriaMetrics and VictoriaLogs,
-and the host journal into VictoriaLogs. The collector runs in `log-collection`, with
-read-only access to host logs; the database and dashboards remain in `monitoring`.
+Vector collects Kubernetes container logs and the host journal into VictoriaLogs. The
+collector runs in `log-collection` with read-only access to host logs; the databases and
+dashboards run in `monitoring`.
 
-VictoriaMetrics and VictoriaLogs retain one year of data on HDD-backed `openebs-zfs`
-volumes beneath `zfspool/k8s`. Start with 100 GiB for metrics and 200 GiB for logs;
-both volumes can expand. Low-space alerts fire below 20% free, and no disk-pressure
-policy deletes old history. Restic deduplicates backup content across recovery points.
-
-VolSync sends encrypted restic backups to the existing S3 bucket every six hours:
-logs at minute 17 and metrics at minute 37. It retains seven daily and four weekly
-recovery points, each containing the retained application history. Node loss can lose
-data collected since the last successful backup.
-[VictoriaLogs supports filesystem snapshots](https://docs.victoriametrics.com/victorialogs/#backup-and-restore),
-which lets this use the same ZFS/VolSync recovery path as other applications.
-
-A clean rebuild restores the newest backup through the PVC's VolSync data source.
-On a replacement cluster, install Flux, VolSync and a CSI driver with snapshot support,
-import the existing recovery credentials, and set the `VOLSYNC_STORAGECLASS`,
-`VOLSYNC_SNAPSHOTCLASS` and `VOLSYNC_CACHE_SNAPSHOTCLASS` substitutions for that cluster.
-Restic restores the files from S3 onto the replacement storage.
-Retain the application namespaces and repository names so the existing credentials
-and backups resolve correctly. The database startup checks reject empty restores.
-
-For corruption recovery on a replacement cluster, select a known-good point before
-the ReplicationDestination is first created. Add this patch to the application's
-`app/kustomization.yaml`, using the desired UTC recovery timestamp:
-
-```yaml
-patches:
-  - target:
-      kind: ReplicationDestination
-    patch: |-
-      - op: add
-        path: /spec/restic/restoreAsOf
-        value: "2026-09-26T16:47:00Z"
-```
-
-Keep the ReplicationSource paused during validation. VolSync selects the most recent
-backup at or before that timestamp. Existing destinations use `IfNotPresent` ownership
-and do not pick up this patch retroactively; use a fresh recovery destination and PVC.
-Preserve the original cluster or volume until native queries confirm usable recovered
-history. Remove the timestamp patch and resume backups after accepting the recovery.
-
-Before restoring history older than one year, increase the database retention in Git;
-otherwise startup can discard that history. Restore checks should query known records
-from both monitoring services before accepting the recovery.
+VictoriaMetrics and VictoriaLogs keep their history on `openebs-zfs` volumes beneath
+`zfspool/k8s`. They have no off-cluster backups: monitoring history is disposable, so a
+clean rebuild starts both empty.
 
 ## Host firewall
 
@@ -265,8 +225,8 @@ migration alone does not require changing the host policy.
 ## Maintenance and recovery
 
 Inspect `task ansible:check` before applying host configuration. Unattended upgrades
-install security and stable updates at 03:00. At 04:00 the host reboots when an update
-requires it and Livepatch cannot cover it. Kubelet's graceful node shutdown then stops
+install security and stable updates nightly, and a later nightly check reboots the host
+when an update requires it and Livepatch cannot cover it. Kubelet's graceful node shutdown then stops
 workloads first, within `rke2_shutdown_grace_period_workloads` seconds, and the control
 plane and system pods last, within `rke2_shutdown_grace_period_system` seconds. Workloads
 come first because the `workload` PriorityClass gives every pod without a class a
