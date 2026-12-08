@@ -19,8 +19,6 @@ with standard VolSync components selected by [its Flux configuration](../kuberne
 | Item | Configuration |
 | --- | --- |
 | Workload / Service | `identity/openldap` |
-| Image | `docker.io/nfrastack/openldap:2.6-8.1.1` |
-| Pinned index | `sha256:5e5c8fdd1d7e3a9623500839699b258d0569bf965528b85c682ec5d0902f5d6c` |
 | Persistent volume | `openldap-directory` |
 | Backup repository | `volsync-openldap-directory`, at the existing S3 backup endpoint |
 | Persistent state | `/data/config` and `/data/db`; `db` also mounts at `/var/lib/openldap` |

@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 Sofie Finnes <sofie+git@finnes.dev>
+#
+# SPDX-License-Identifier: 0BSD
+
+# Upgrades, including their randomized delay, must finish before the reboot check starts,
+# so a reboot they need happens the same night.
+os_hardening_upgrade_time: "03:00"
+os_hardening_upgrade_delay: 30m
+os_hardening_reboot_check_time: "04:00"
+os_hardening_reboot_check_delay: 10m

@@ -15,14 +15,13 @@ existing dependency remains valid. Its application directory contains:
 
 - `providerconfig.yaml`: identity-local `ProviderConfig/directory-admin`, verified
   LDAPS, using the existing `identity/openldap` Secret's `LDAP_ROOT_PASSWORD`.
-- `entries.yaml`: 14 entries adopted by their existing DNs, with
-  `[Observe, Create, Update]` management policies. Deleting these Kubernetes
-  resources retains their LDAP objects because `Delete` is excluded.
+- `entries.yaml`: the directory's base entries, such as OUs, password policies and
+  system accounts, with `[Observe, Create, Update]` management policies. Deleting
+  these Kubernetes resources retains their LDAP objects because `Delete` is excluded.
 - `attributes.yaml`: attribute documents referenced by those entries.
-- The unchanged encrypted bootstrap credential Secret.
+- The encrypted bootstrap credential Secret.
 
-The entries are nine OUs, two password policies, `uid=admin`, `uid=auth`, and the
-administrator group. Authorization, consent and token records remain runtime data.
+Authorization, consent and token records remain runtime data.
 Canaille binds using the root DN; a narrower service identity is tracked in
 [#119](https://github.com/soupglasses/ops/issues/119).
 

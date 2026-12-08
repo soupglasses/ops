@@ -77,7 +77,6 @@
     group: root
     mode: "0755"
 
-# Upgrades finish before the 04:00 reboot check, so a reboot they need happens the same night.
 - name: Run automatic upgrades before the nightly reboot check
   ansible.builtin.copy:
     dest: /etc/systemd/system/apt-daily-upgrade.timer.d/ansible-schedule.conf
@@ -91,8 +90,8 @@
 
       [Timer]
       OnCalendar=
-      OnCalendar=*-*-* 03:00
-      RandomizedDelaySec=30m
+      OnCalendar=*-*-* {{ os_hardening_upgrade_time }}
+      RandomizedDelaySec={{ os_hardening_upgrade_delay }}
   notify: Reload systemd
 
 - name: Lock the root password
@@ -411,8 +410,8 @@
 
       # Not persistent: a missed night waits for the next one instead of rebooting during the day.
       [Timer]
-      OnCalendar=*-*-* 04:00
-      RandomizedDelaySec=10m
+      OnCalendar=*-*-* {{ os_hardening_reboot_check_time }}
+      RandomizedDelaySec={{ os_hardening_reboot_check_delay }}
 
       [Install]
       WantedBy=timers.target
