@@ -54,7 +54,8 @@
       server {{ network_ntp_servers[0] }} iburst prefer
   notify: Restart chrony
 
-- name: Configure automatic security updates without automatic reboot
+# The nightly Livepatch-aware reboot check handles reboots.
+- name: Configure automatic security and stable updates without automatic reboot
   ansible.builtin.copy:
     dest: /etc/apt/apt.conf.d/52ansible-unattended-upgrades
     owner: root
@@ -64,8 +65,35 @@
       // Managed by Ansible.
       Unattended-Upgrade::Allowed-Origins {
         "${distro_id}:${distro_codename}-security";
+        "${distro_id}:${distro_codename}-updates";
       };
       Unattended-Upgrade::Automatic-Reboot "false";
+
+- name: Create the apt upgrade timer drop-in directory
+  ansible.builtin.file:
+    path: /etc/systemd/system/apt-daily-upgrade.timer.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+# Upgrades finish before the 04:00 reboot check, so a reboot they need happens the same night.
+- name: Run automatic upgrades before the nightly reboot check
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/apt-daily-upgrade.timer.d/ansible-schedule.conf
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      # SPDX-FileCopyrightText: 2026 Sofie Finnes <sofie+git@finnes.dev>
+      #
+      # SPDX-License-Identifier: 0BSD
+
+      [Timer]
+      OnCalendar=
+      OnCalendar=*-*-* 03:00
+      RandomizedDelaySec=30m
+  notify: Reload systemd
 
 - name: Lock the root password
   ansible.builtin.user:

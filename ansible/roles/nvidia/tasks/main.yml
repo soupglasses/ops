@@ -45,6 +45,19 @@
     state: present
   when: nvidia_driver_series | length > 0
 
+# NVIDIA packages do not request a reboot, yet new userspace libraries fail against the loaded kernel module.
+# The package name is not a kernel package, so Livepatch never defers the reboot.
+- name: Request a reboot when the NVIDIA userspace no longer matches the loaded module
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/80ansible-nvidia-reboot-required
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      // Managed by Ansible.
+      DPkg::Post-Invoke { "if [ -r /sys/module/nvidia/version ] && [ ! -e /usr/lib/x86_64-linux-gnu/libnvidia-ml.so.$(cat /sys/module/nvidia/version) ]; then DPKG_MAINTSCRIPT_PACKAGE=libnvidia-compute-{{ nvidia_driver_series | regex_replace('-open$') }} /usr/share/update-notifier/notify-reboot-required; fi"; };
+  when: nvidia_driver_series | length > 0
+
 - name: Add the NVIDIA Container Toolkit repository
   ansible.builtin.deb822_repository:
     name: nvidia-container-toolkit

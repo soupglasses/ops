@@ -28,3 +28,8 @@
     name: chrony
     state: restarted
   listen: Restart chrony
+
+- name: Reload systemd
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+  listen: Reload systemd
