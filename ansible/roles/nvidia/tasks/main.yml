@@ -15,6 +15,7 @@
   ansible.builtin.command: ubuntu-drivers list --gpgpu
   register: nvidia_supported_drivers
   changed_when: false
+  check_mode: false
   failed_when: false
 
 - name: Show supported NVIDIA driver packages
