@@ -96,11 +96,20 @@ class NativeAccess(unittest.TestCase):
             "-ec",
             "mkdir -p /data/config; chown -R 389:389 /data; sleep infinity",
         )
-        for filename in ("configure-access.sh", "run-slapd.sh", "access-policy.ldif", "backup.sh"):
+        for filename in (
+            "configure-access.sh",
+            "run-slapd.sh",
+            "access-policy.ldif",
+            "oauth2-openldap.ldif",
+            "oauth.schema.conf",
+            "backup.sh",
+        ):
             docker("cp", str(SOURCE / filename), setup + ":/source/" + filename)
         configuration = f"""include /etc/openldap/schema/core.schema
 include /etc/openldap/schema/cosine.schema
+include /etc/openldap/schema/nis.schema
 include /etc/openldap/schema/inetorgperson.schema
+include /source/oauth.schema.conf
 modulepath /usr/lib/openldap
 moduleload back_mdb
 moduleload memberof
