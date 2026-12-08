@@ -286,52 +286,11 @@
   args:
     creates: /var/lib/aide/aide.db
 
-- name: Install the daily AIDE check service
-  ansible.builtin.copy:
-    dest: /etc/systemd/system/ansible-aidecheck.service
-    owner: root
-    group: root
-    mode: "0644"
-    content: |
-      # SPDX-FileCopyrightText: 2026 Sofie Finnes <sofie+git@finnes.dev>
-      #
-      # SPDX-License-Identifier: 0BSD
-
-      [Unit]
-      Description=Daily AIDE filesystem integrity check
-
-      [Service]
-      Type=oneshot
-      ExecStart=/usr/bin/aide --check
-
-- name: Install the daily AIDE check timer
-  ansible.builtin.copy:
-    dest: /etc/systemd/system/ansible-aidecheck.timer
-    owner: root
-    group: root
-    mode: "0644"
-    content: |
-      # SPDX-FileCopyrightText: 2026 Sofie Finnes <sofie+git@finnes.dev>
-      #
-      # SPDX-License-Identifier: 0BSD
-
-      [Unit]
-      Description=Schedule daily AIDE filesystem integrity checks
-
-      [Timer]
-      OnCalendar=daily
-      RandomizedDelaySec=30m
-      Persistent=true
-
-      [Install]
-      WantedBy=timers.target
-
 - name: Enable the daily AIDE check
   ansible.builtin.systemd_service:
-    name: ansible-aidecheck.timer
+    name: dailyaidecheck.timer
     enabled: true
     state: started
-    daemon_reload: true
 
 - name: Install the Livepatch-aware reboot check
   ansible.builtin.copy:
