@@ -2265,6 +2265,345 @@ data:
               "sort": "desc"
             }
           }
+        },
+        {
+          "id": 17,
+          "title": "Drive health",
+          "type": "row",
+          "collapsed": false,
+          "gridPos": {
+            "x": 0,
+            "y": 37,
+            "w": 24,
+            "h": 1
+          },
+          "panels": []
+        },
+        {
+          "id": 18,
+          "title": "SMART overall health",
+          "type": "table",
+          "gridPos": {
+            "x": 0,
+            "y": 38,
+            "w": 12,
+            "h": 7
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "VictoriaMetrics"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "smartmon_device_smart_healthy{job=\"rke2-host-metrics\",instance=\"$instance\"} * on (instance, disk) group_left (device_model, serial_number) smartmon_device_info{job=\"rke2-host-metrics\",instance=\"$instance\"}",
+              "legendFormat": "",
+              "instant": true,
+              "range": false,
+              "format": "table"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "color": {
+                "mode": "thresholds"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "red",
+                    "value": null
+                  },
+                  {
+                    "color": "green",
+                    "value": 1
+                  }
+                ]
+              },
+              "mappings": [
+                {
+                  "type": "value",
+                  "options": {
+                    "0": {
+                      "text": "Failing"
+                    },
+                    "1": {
+                      "text": "Passed"
+                    }
+                  }
+                }
+              ]
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Value"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "SMART"
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-text"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "showHeader": true
+          },
+          "transformations": [
+            {
+              "id": "filterFieldsByName",
+              "options": {
+                "include": {
+                  "names": [
+                    "disk",
+                    "type",
+                    "device_model",
+                    "serial_number",
+                    "Value"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": 19,
+          "title": "Drive temperature",
+          "type": "timeseries",
+          "gridPos": {
+            "x": 12,
+            "y": 38,
+            "w": 12,
+            "h": 7
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "VictoriaMetrics"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "smartmon_temperature_celsius_raw_value{job=\"rke2-host-metrics\",instance=\"$instance\",type=\"sat\"}",
+              "legendFormat": "{{disk}}",
+              "instant": false,
+              "range": true
+            },
+            {
+              "refId": "B",
+              "expr": "nvme_temperature_celsius{job=\"rke2-host-metrics\",instance=\"$instance\"}",
+              "legendFormat": "{{device}}",
+              "instant": false,
+              "range": true
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "celsius",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "lastNotNull",
+                "max"
+              ],
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          }
+        },
+        {
+          "id": 20,
+          "title": "SATA error counters",
+          "description": "Raw values of the SMART attributes Backblaze found most predictive of failure. Any increase is worth investigating.",
+          "type": "table",
+          "gridPos": {
+            "x": 0,
+            "y": 45,
+            "w": 12,
+            "h": 7
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "VictoriaMetrics"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "label_replace(smartmon_reallocated_sector_ct_raw_value{job=\"rke2-host-metrics\",instance=\"$instance\",type=\"sat\"}, \"attribute\", \"5 reallocated\", \"\", \"\") or label_replace(smartmon_reported_uncorrect_raw_value{job=\"rke2-host-metrics\",instance=\"$instance\",type=\"sat\"}, \"attribute\", \"187 reported uncorrectable\", \"\", \"\") or label_replace(smartmon_command_timeout_raw_value{job=\"rke2-host-metrics\",instance=\"$instance\",type=\"sat\"}, \"attribute\", \"188 command timeout\", \"\", \"\") or label_replace(smartmon_current_pending_sector_raw_value{job=\"rke2-host-metrics\",instance=\"$instance\",type=\"sat\"}, \"attribute\", \"197 pending\", \"\", \"\") or label_replace(smartmon_offline_uncorrectable_raw_value{job=\"rke2-host-metrics\",instance=\"$instance\",type=\"sat\"}, \"attribute\", \"198 offline uncorrectable\", \"\", \"\")",
+              "legendFormat": "",
+              "instant": true,
+              "range": false,
+              "format": "table"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "color": {
+                "mode": "thresholds"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "orange",
+                    "value": 1
+                  }
+                ]
+              },
+              "custom": {
+                "cellOptions": {
+                  "type": "color-text"
+                }
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "showHeader": true
+          },
+          "transformations": [
+            {
+              "id": "groupingToMatrix",
+              "options": {
+                "rowField": "disk",
+                "columnField": "attribute",
+                "valueField": "Value"
+              }
+            }
+          ]
+        },
+        {
+          "id": 21,
+          "title": "NVMe health",
+          "type": "table",
+          "gridPos": {
+            "x": 12,
+            "y": 45,
+            "w": 12,
+            "h": 7
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "VictoriaMetrics"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "label_replace(100 * nvme_percentage_used_ratio{job=\"rke2-host-metrics\",instance=\"$instance\"}, \"attribute\", \"Wear used %\", \"\", \"\") or label_replace(100 * nvme_available_spare_ratio{job=\"rke2-host-metrics\",instance=\"$instance\"}, \"attribute\", \"Spare %\", \"\", \"\") or label_replace(nvme_critical_warning{job=\"rke2-host-metrics\",instance=\"$instance\"}, \"attribute\", \"Critical warning\", \"\", \"\") or label_replace(nvme_media_errors_total{job=\"rke2-host-metrics\",instance=\"$instance\"}, \"attribute\", \"Media errors\", \"\", \"\")",
+              "legendFormat": "",
+              "instant": true,
+              "range": false,
+              "format": "table"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "showHeader": true
+          },
+          "transformations": [
+            {
+              "id": "groupingToMatrix",
+              "options": {
+                "rowField": "device",
+                "columnField": "attribute",
+                "valueField": "Value"
+              }
+            }
+          ]
+        },
+        {
+          "id": 22,
+          "title": "SMART data age",
+          "description": "Time since the collector timers last rewrote their textfiles. They run every 15 minutes.",
+          "type": "bargauge",
+          "gridPos": {
+            "x": 0,
+            "y": 52,
+            "w": 24,
+            "h": 4
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "VictoriaMetrics"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "time() - node_textfile_mtime_seconds{job=\"rke2-host-metrics\",instance=\"$instance\",file=~\".*/(smartmon|nvme)[.]prom\"}",
+              "legendFormat": "{{file}}",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s",
+              "min": 0,
+              "max": 3600,
+              "color": {
+                "mode": "thresholds"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "red",
+                    "value": 3600
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "orientation": "horizontal",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "displayMode": "gradient"
+          }
         }
       ],
       "links": [
