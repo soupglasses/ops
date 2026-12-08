@@ -11,7 +11,7 @@ shared public address described in the [public Gateway](../../network/public-gat
 RCON is only reachable from pods in `default`.
 
 When the last player leaves, the server stops ticking the world and the JVM hands unused
-heap back to the host. On the [application dashboard](../../../../docs/application-dashboard.md)
+heap back to the host. On the [application dashboard](https://grafana.finnes.dev/d/application-overview)
 that shows up as memory falling over several minutes. It won't drop to a fixed size.
 
 ## Backups
