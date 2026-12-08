@@ -61,8 +61,7 @@ pool. Keep console access available during the rebuild.
 ## 2. Verify backups and uninstall the old cluster
 
 Before destroying local volumes, validate application restores and independent recovery
-keys. Existing [restore evidence](rke2-recovery-verification.md) covers the application
-recovery mechanisms; a successful upload alone does not establish restorability.
+keys. A successful upload alone does not establish restorability.
 
 For a visible backup run before the maintenance window:
 

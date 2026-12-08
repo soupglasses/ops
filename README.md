@@ -20,7 +20,7 @@ Recovery uses the [RKE2 bootstrap guide](docs/cluster-bootstrap.md).
 ### Network layout
 
 The MikroTik RB5009 routes the home WAN directly to Kubernetes services. WireGuard
-provides remote access; the former public VPS tunnel is retired.
+provides remote access.
 
 Load balancing is BGP based: Cilium's BGP control plane peers with the router and
 announces the LoadBalancer IP, which the router DNATs public traffic to. Details in
@@ -166,4 +166,5 @@ inventory, recovery keys and post-bootstrap checks.
 
 The recovery contract is this repository, independently held recovery keys, and the
 off-cluster S3 backups. A successful backup job is not proof: periodically restore to
-new storage and validate application-level contents. See `docs/zfs-s3-recovery.md`.
+new storage and validate application-level contents. See the
+[VolSync restore procedure](kubernetes/components/volsync/README.md#recovery-from-the-backup-repository).

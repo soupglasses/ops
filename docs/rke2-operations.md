@@ -339,11 +339,6 @@ needed, use the [clean rebuild](cluster-bootstrap.md) with compatible declared
 versions and validated application backups; there is no etcd rollback path.
 
 Verify Cilium/BGP, DNS, application contents and public TCP/UDP after maintenance.
-The 2026-09-26 upgrade validated [RKE2 v1.35.8+rke2r1](https://github.com/rancher/rke2/releases/tag/v1.35.8%2Brke2r1),
-one Kubernetes minor above the recovered cluster. That release retains Cilium 1.19.6, etcd
-3.6.14, containerd 2.2.7 and the snapshot-controller chart, keeping the networking
-and storage rollout separate from the control-plane upgrade. Cilium 1.19.6
-[tests Kubernetes 1.35](https://github.com/cilium/cilium/blob/v1.19.6/Documentation/network/kubernetes/compatibility.rst).
 Keep Cilium managed by RKE2 and advance it with a compatible bundled release.
 
 The inventory checksum matches the release's `sha256sum-amd64.txt` and GitHub
@@ -352,15 +347,14 @@ platform proposal. The validation schema follows bundled Cilium automatically. C
 compatibility before merging. See [dependency updates](dependency-updates.md).
 A changed inventory pin does not upgrade an installed node through normal convergence.
 
-Etcd backup and restore infrastructure is retired. Native snapshots and uploads are
-disabled. Application data remains protected by encrypted off-cluster VolSync backups,
+Etcd snapshots and uploads are disabled. Application data remains protected by encrypted off-cluster VolSync backups,
 retention, startup guards and periodic application-level restore drills. Monitor those
 backups for failure and staleness; a Ready pod or successful backup job alone does not
 prove restorability.
 
 Recovery procedures: [clean bootstrap](cluster-bootstrap.md),
-[ZFS and application data](zfs-s3-recovery.md), [LDAP contents](openldap-volsync-migration.md).
-RAIDZ2 reformatting remains separate.
+[application volumes](../kubernetes/components/volsync/README.md#recovery-from-the-backup-repository).
+Rebuilding the pool as RAIDZ2 is tracked in [#30](https://github.com/soupglasses/ops/issues/30).
 
 References: [RKE2 upgrades](https://docs.rke2.io/upgrades/manual),
 [Cilium host firewall](https://docs.cilium.io/en/stable/security/host-firewall/).

@@ -49,11 +49,7 @@ Generated and historical artifacts have separate maintenance paths:
 - `vector-k8s-monitoring.json` is a reviewed, vendored dashboard. When updating the
   VictoriaLogs chart, compare its upstream dashboard with this copy and preserve
   the documented query and display changes.
-- Recovery drill versions, source commits and dated evidence describe the tested
-  recovery point. Preserve that history and record new artifact recovery evidence
-  when advancing images. Examples and historical references are not executable pins.
-- Pre-commit updates receive reviewed PRs rather than automerging, following the
-  earlier rollback. Run the repository hooks before merging. Encrypted secret files
+- Pre-commit updates receive reviewed PRs rather than automerging. Run the repository hooks before merging. Encrypted secret files
   remain excluded.
 
 Validate changes with `task flate:test` and inspect `task flate:diff BASE=origin/main`.

@@ -97,8 +97,6 @@ are pending. Management policies omit Delete to preserve data on Kubernetes
 resource removal. Test installation, restart, adoption and complete control-plane
 outage behavior in the provider's disposable CI fixtures.
 
-The former Hermes monitor was deleted manually at the owner's request. It is
-absent from the desired page configuration; the Hermes application was not stopped.
 The Kuma metrics key cannot manage configuration: the normal login is encrypted in
 the new local SOPS Secret. Never decrypt existing SOPS files to recover it; use the
 independently held login or have the owner provision a new assigned credential.

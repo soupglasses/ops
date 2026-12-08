@@ -121,10 +121,3 @@ TCP 443, followed by an explicit drop for other forwarding to that VIP.
 
 Pod CIDRs are not advertised to RouterOS. Pod routing is internal to the cluster and
 is not required for public VIP forwarding.
-
-## Retired path
-
-The previous public path used `192.121.119.137` on a VPS and an outer WireGuard
-tunnel to RouterOS. It is not part of the current design. The separate
-`wireguard-local` remote-access network remains in service directly on the home WAN.
-See `../ip-forwarding.md` for retirement details.

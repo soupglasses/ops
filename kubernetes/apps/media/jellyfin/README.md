@@ -36,6 +36,5 @@ on the `jellyfin` PVC; `/cache` is disposable. Media is a separate read-write NF
 volume holding the library and its sidecar metadata. Neither volume is backed up,
 because rebuilding them costs less than storing them off-site: a new configuration
 PVC starts an empty installation that Crossplane configures again, and media
-recovery depends on surviving NAS storage. See
-[backup cleanup](../../../../docs/jellyfin-backup-cleanup.md) for removing old backup
-history and controllers.
+recovery depends on surviving NAS storage. Removing the retired backup history is
+tracked in [#148](https://github.com/soupglasses/ops/issues/148).

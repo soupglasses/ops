@@ -37,7 +37,6 @@ can support execution evidence; restored contents establish data recovery. A blo
 finding names a concrete path introduced or worsened by this change to data loss or
 failed recovery. Record unrelated recovery debt separately.
 
-Use `kubernetes/components/volsync/README.md` for the PVC contract,
-`docs/openldap-volsync-migration.md` for a restore-drill example, and
+Use `kubernetes/components/volsync/README.md` for the PVC contract and restore drills, and
 `docs/cluster-bootstrap.md` for clean-cluster recovery. For PR reviews, return a verdict
 against the current green head with evidence and the smallest adequate mitigation.

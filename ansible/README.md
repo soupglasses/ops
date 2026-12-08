@@ -51,8 +51,7 @@ Keep the existing encrypted inventory at
 - `rke2_token`;
 - `cilium_bgp_ipv4_password`, `cilium_bgp_ipv6_password`.
 
-Legacy `rke2_etcd_s3_*` keys are no longer consumed. Application backup credentials
-come from the encrypted cluster configuration, independently of etcd.
+Application backup credentials come from the encrypted cluster configuration, independently of etcd.
 
 `ansible:check` and `ansible:apply` enable the SOPS vars plugin and require the
 existing age identity. `rke2:bootstrap` checks service state before loading credentials;
