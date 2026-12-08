@@ -57,10 +57,9 @@ Machine learning runs on the GPU through the `nvidia` RuntimeClass and the
 ## Restore
 
 Before the server starts, the `restore` sidecar runs `app/restore.sh`, which restores
-the newest dump in `/data/backups` if the database has never been initialised. It also
-marks empty thumbnail and video folders so Immich starts with them. A rebuilt cluster
-therefore needs no manual step: VolSync restores `immich`, CloudNativePG creates an empty
-database, and the sidecar restores it before the server starts.
+the newest dump in `/data/backups` if the database has never been initialised. A rebuilt
+cluster therefore needs no manual step: VolSync restores `immich`, CloudNativePG creates
+an empty database, and the sidecar restores it.
 
 To restore after losing only the database, delete the cluster and let Flux recreate it:
 
@@ -78,11 +77,11 @@ task volsync:restore-at APP=immich NS=default WORKLOAD=deployment/immich-server 
   AT=<checkpoint-time> VERIFY_COMMAND="$RECOVERY_CHECK"
 ```
 
-Thumbnails and encoded videos are not backed up, and the restored database still lists
-the old files, so Immich's **Missing** runs and nightly jobs skip them. After restoring a
-dump, the sidecar waits for the server and starts **Generate Thumbnails** and **Transcode
-Videos** for every asset, as **All** in **Administration > Job Queues** does. Its log
-shows whether both started.
+Thumbnails and encoded videos are not backed up, and the database still lists the lost
+files, so Immich's **Missing** runs and nightly jobs skip them. When the thumbnail or
+video folder starts empty and the database is not new, the sidecar waits for the server
+and starts **Generate Thumbnails** or **Transcode Videos** for every asset, as
+**All** in **Administration > Job Queues** does.
 
 The sidecar signs in with an Immich API key, which the `api-key` entry of
 `app/secret.sops.yaml` holds. Immich keeps API keys in its database, so every dump
@@ -94,5 +93,5 @@ Then write the secret again and encrypt it once:
 sops --encrypt --in-place kubernetes/apps/default/immich/app/secret.sops.yaml
 ```
 
-A dump written before the key existed, or after its owner left `admin`, makes Immich
-refuse the jobs. The sidecar logs the refusal; run both jobs with **All** by hand.
+If Immich refuses the jobs, as with a dump written before the key existed or after its
+owner left `admin`, the sidecar logs the refusal; run the jobs with **All** by hand.

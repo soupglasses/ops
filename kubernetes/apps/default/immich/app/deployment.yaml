@@ -69,8 +69,8 @@ spec:
           startupProbe:
             exec:
               command: [test, -e, /tmp/started]
-            failureThreshold: 360
-            periodSeconds: 5
+            failureThreshold: 1800
+            periodSeconds: 1
           resources:
             requests:
               cpu: 10m
