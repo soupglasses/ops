@@ -4,145 +4,118 @@ SPDX-FileCopyrightText: 2026 Sofie Finnes <sofie+git@finnes.dev>
 SPDX-License-Identifier: 0BSD
 -->
 
-# Rebuild the Kubernetes cluster from S3 backups
+# Rebuild the cluster from S3 backups
 
-This procedure replaces the cluster on an already prepared host. It does not reinstall
-Ubuntu or reconfigure accounts, networking, disks, host hardening or GPU drivers.
-RKE2 starts with fresh state; Flux recreates applications from Git, and VolSync restores
-backed-up volumes from S3. VictoriaLogs and Jellyfin intentionally start without
-restored data. There is no etcd restore path.
+This guide replaces the Kubernetes cluster on a host that is already set up. RKE2 starts
+from empty state, Flux recreates the applications from Git, and VolSync restores their
+volumes from S3. There is no etcd restore. Applications without backups, such as
+VictoriaMetrics, VictoriaLogs and Jellyfin, start empty.
 
-`task rke2:bootstrap` changes nothing when RKE2 is already running or transitioning.
-It returns before gathering facts, loading credentials, prompting or touching storage.
-To deliberately rebuild a running cluster, uninstall it first as described below.
+For a fresh OS, first do the host setup in the [Ansible guide](../ansible/README.md).
 
-## 1. Prepare your workstation and recovery material
+1. [Prepare your workstation](#1-prepare-your-workstation)
+2. [Back up and uninstall the old cluster](#2-back-up-and-uninstall-the-old-cluster)
+3. [Bootstrap](#3-bootstrap)
+4. [Watch and validate the recovery](#4-watch-and-validate-the-recovery)
 
-Run commands from this repository on your trusted workstation. Install its tools and
-Ansible environment if needed:
+> [!NOTE]
+> `task rke2:bootstrap` does nothing while RKE2 is running or starting. To rebuild a
+> running cluster, uninstall it first.
+
+## 1. Prepare your workstation
+
+Run everything from this repository on a trusted workstation:
 
 ```bash
 mise install
-python3 -m venv ansible/.venv
-ansible/.venv/bin/pip install -r ansible/requirements.txt
-export PATH="$PWD/ansible/.venv/bin:$PATH"
 task ansible:deps
 ```
 
-Use the repository's mise environment when running `task`. Have these available
-independently of the cluster before removing it:
+Before you remove anything, make sure you have, independently of the cluster:
 
-- The repository, including the existing encrypted host inventory and Kubernetes Secrets.
-- The SOPS recovery identity capable of decrypting those files, supplied through your
-  normal protected operator environment.
-- Your login with sudo access, reachable as `nas` through your SSH configuration.
-- Access to the S3 application repositories, with their existing restic passwords and
-  credentials recoverable from the encrypted cluster configuration.
-- Access to the pinned images and charts or a tested artifact mirror. VolSync restores
-  volume contents, not container images.
+- The SOPS age identity that decrypts the inventory and the Kubernetes Secrets.
+- Your login with sudo on the host, reachable as `nas` through your SSH configuration.
+- Console access, in case the network goes away.
+- Access to the S3 backup repositories. Their restic passwords and credentials are in
+  the encrypted cluster configuration.
+- The pinned images and charts, or a tested mirror of them. VolSync restores volume
+  contents only.
 
-The repository contains encrypted credentials; it does not replace the independent
-key that decrypts them. Bootstrap uses that key internally and suppresses secret output.
-Do not place secret values in command arguments or shell history.
+Keep secret values out of command arguments and shell history.
 
-Review the inventory before starting:
+Review the inventory in `ansible/inventories/home/`. The ZFS pool and the Kubernetes
+dataset parent it names must already exist. Bootstrap never formats disks or creates a
+pool.
 
-| File | Purpose |
-| --- | --- |
-| `ansible/inventories/home/hosts.yml` | Host address, SSH account/key and verified host-key alias |
-| `ansible/inventories/home/group_vars/all/main.yml` | RKE2 settings, existing ZFS pool and Kubernetes dataset parent |
-| `ansible/inventories/home/group_vars/all/secrets.sops.yaml` | Encrypted cluster token and BGP credentials |
+## 2. Back up and uninstall the old cluster
 
-NAS is already prepared. For a replacement OS, perform the separate host setup in
-[the Ansible guide](../ansible/README.md) first. This cluster bootstrap requires the
-configured ZFS pool and dataset parent to exist; it never formats disks or creates a
-pool. Keep console access available during the rebuild.
+1. Check that each application's backup restores, and that you hold the recovery keys.
+   A successful upload doesn't prove a backup restores.
+2. Take a fresh backup of everything you can watch:
 
-## 2. Verify backups and uninstall the old cluster
+   ```bash
+   task volsync:replication-sync
+   ```
 
-Before destroying local volumes, validate application restores and independent recovery
-keys. A successful upload alone does not establish restorability.
+3. Uninstall RKE2:
 
-For a visible backup run before the maintenance window:
+   ```bash
+   task rke2:uninstall NODE=nas
+   ```
 
-```bash
-task volsync:replication-sync
-```
+   The task takes fresh backups once more, holds the backup schedules and the Flux
+   writers so nothing races the teardown, and then runs RKE2's own
+   [uninstaller](https://docs.rke2.io/install/uninstall). If preparing fails, it stops
+   before uninstalling and tries to restore the schedules and Flux. The S3 repositories
+   and the local volumes stay.
 
-Then uninstall RKE2 on the inventory node:
-
-```bash
-task rke2:uninstall NODE=nas
-```
-
-The uninstall task completes fresh application backups again, holds their acknowledged
-manual triggers and Flux writers, and waits for mover cleanup before invoking RKE2's
-supplied `/usr/local/bin/rke2-uninstall.sh`. New scheduled backups cannot race teardown.
-Preparation failure aborts uninstall and attempts to restore schedules and Flux.
-
-[RKE2's uninstaller](https://docs.rke2.io/install/uninstall) has no last-server guard or
-force flag. It removes the selected node's RKE2 installation and state. The task does
-not invent a replacement teardown algorithm. It preserves the S3 repositories and
-leaves OpenEBS volume deletion to the bootstrap's explicit prompt.
-
-## 3. Bootstrap and confirm the clean storage slate
+## 3. Bootstrap
 
 ```bash
 task rke2:bootstrap
 ```
 
-On a stopped host, bootstrap refuses leftover RKE2 server state. If uninstall failed,
-resolve that failure rather than deleting arbitrary state to bypass the check.
+On a stopped host, bootstrap refuses to run over leftover RKE2 server state. If the
+uninstall failed, fix that first. Don't delete state to get past the check.
 
-Before starting RKE2, bootstrap inventories and displays the OpenEBS volumes to erase:
+Before RKE2 starts, bootstrap lists the old OpenEBS volumes it will erase: the PVC
+datasets under the Kubernetes dataset parent, older PVC datasets directly under the pool,
+and hostpath volumes under `/var/openebs/local`, with their snapshots and clones.
 
-- PVC datasets beneath the configured Kubernetes ZFS parent, including snapshots and clones.
-- Legacy PVC datasets directly beneath the pool root.
-- Legacy OpenEBS hostpath PVC directories under `/var/openebs/local`.
+> [!CAUTION]
+> Confirming permanently deletes every listed volume, including any rollback copies. Read
+> the list before you type the confirmation the prompt asks for (`DELETE` and the dataset
+> parent).
 
-For the current inventory, confirm the displayed plan by typing:
+Unexpected names, mounted volumes, outside clone dependencies or volumes that changed
+since the listing stop the cleanup. The pool, the empty parent and unrelated datasets
+stay. When there is nothing to delete, there is no prompt.
 
-```text
-DELETE zfspool/k8s
-```
+RKE2 then installs at the pinned release, and Flux imports its Git and SOPS credentials
+and rebuilds the applications. Each new PVC waits for its VolSync restore, and
+applications refuse to start without their data. Old data volumes are never reused as
+recovery input.
 
-This permanently removes those old local volumes, including migration rollback copies.
-The pool, its empty Kubernetes parent and unrelated datasets are preserved. Unexpected
-names, mounted volumes, external clone dependencies or changed volume identities stop
-cleanup. The helper rechecks the plan and verifies no selected volumes remain before
-RKE2 starts. If storage is already empty, there is nothing to delete or confirm.
-
-RKE2 is then installed from the inventory's pinned release. Flux imports the existing
-Git/SOPS credentials and rebuilds the declared applications. Fresh PVCs reference
-VolSync restore destinations; application startup guards reject missing directory,
-world or database data. Existing data volumes are never adopted as recovery input.
-
-Bootstrap finishes its Flux handoff with terminal-pod cleanup, preserving Pending pods
-that may still be waiting for restores. Application recovery continues asynchronously.
-There are no `RESTORE`, `SNAPSHOT` or `MODE` options.
-
-Pass Ansible options after `--` when overriding the inventory connection, for example:
+To connect to a different prepared host, pass Ansible options after `--`. Paths are
+relative to `ansible/`:
 
 ```bash
-task rke2:bootstrap -- -i inventories/home/hosts.yml \
-  -e ansible_host=<address>
+task rke2:bootstrap -- -i inventories/home/hosts.yml -e ansible_host=<address>
 ```
 
-The playbook runs from `ansible/`, so inventory paths above are relative to that directory.
-The default inventory connects to `nas` and leaves the address, login and key to your SSH
-configuration; overrides are only needed for a different prepared host. Bootstrap does not perform a network-address handoff.
+If RKE2 is running but the Flux handoff failed, bootstrap won't run again. Fix the
+reported problem and resume only the handoff:
 
-## 4. Watch and validate recovery
+```bash
+task ansible:bootstrap-flux
+```
 
-Fetch a fresh administrator kubeconfig:
+## 4. Watch and validate the recovery
+
+Fetch a new administrator kubeconfig, then watch in separate terminals:
 
 ```bash
 task kube:kubeconfig
-```
-
-Watch in separate terminals:
-
-```bash
 flux get kustomizations -A --watch
 flux get helmreleases -A --watch
 kubectl get pods -A --watch
@@ -150,50 +123,43 @@ kubectl get pvc -A
 kubectl get replicationdestinations,replicationsources -A
 ```
 
-For a waiting restore, inspect snapshots and events:
+PVCs stay Pending while VolSync downloads their data. For a restore that seems stuck,
+look at the snapshots and events:
 
 ```bash
 kubectl get volumesnapshots -A
 kubectl get events -A --sort-by=.lastTimestamp
 ```
 
-Pending PVCs are expected while VolSync downloads data and publishes restore snapshots.
-Do not remove `dataSourceRef`, initialize an empty backup repository or bypass startup
-guards to make an application Ready. For older known-good recovery points, follow
-[application recovery](rke2-operations.md#application-recovery) before allowing startup.
+> [!WARNING]
+> Don't remove a `dataSourceRef`, initialize an empty backup repository or bypass a
+> startup check to get an application Ready. To restore an older recovery point, follow
+> [application recovery](rke2-operations.md#application-recovery) before the application
+> starts.
 
-Confirm existing LDAP users and group membership over TLS, the Minecraft world, and
-historical VictoriaMetrics queries. Confirm VictoriaLogs accepts and queries new logs;
-its historical logs are intentionally not restored. Verify new writes and public endpoints.
-Then run:
+Once everything is up:
 
-```bash
-task ansible:verify
-task volsync:replication-sync
-```
+1. Check the restored contents of every application with backups, such as LDAP users and
+   group membership over TLS, and the Minecraft world. Check that VictoriaMetrics and
+   VictoriaLogs accept and return new data.
+2. Check new writes and the public endpoints.
+3. Verify the host and take fresh backups:
 
-If RKE2 is running but the Flux handoff failed, ordinary bootstrap intentionally does
-nothing. Fix the reported issue and resume only the handoff:
+   ```bash
+   task ansible:verify
+   task volsync:replication-sync
+   ```
 
-```bash
-task ansible:bootstrap-flux
-```
+Writes made after the last completed backup before the uninstall are lost.
 
-On a surviving cluster after cancelled uninstall, verify application storage before
-releasing the maintenance hold on its coordinating inventory server:
+## If you cancel the uninstall
+
+If the old cluster survives a cancelled uninstall, check its application storage, then
+release the backup and Flux hold:
 
 ```bash
 task volsync:resume NODE=nas
 ```
 
-Do not apply that hold journal to a new cluster. Fresh bootstrap removes it and
-reconstructs normal schedules from Git. Writes after the final completed backup are
-outside that recovery point.
-
-## Validation scope
-
-Application-level S3 restores and the uninstall backup hold/resume sequence have been
-verified independently. The complete destructive cluster rebuild remains an operator
-run: it has not been performed by these script checks. Current inventory and ZFS
-placement describe one node; this procedure does not establish multi-node storage
-redundancy.
+Don't run this against a new cluster. Bootstrap removes the hold and rebuilds the normal
+schedules from Git.
