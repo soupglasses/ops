@@ -46,9 +46,6 @@ Generated and historical artifacts have separate maintenance paths:
   object stays stored in an API version the new release drops. `task flux:install` and
   `task flux:bootstrap` apply the committed manifests, they do not select a newer
   controller release.
-- `vector-k8s-monitoring.json` is a reviewed, vendored dashboard. When updating the
-  VictoriaLogs chart, compare its upstream dashboard with this copy and preserve
-  the documented query and display changes.
 - Pre-commit updates receive reviewed PRs rather than automerging. Run the repository hooks before merging. Encrypted secret files
   remain excluded.
 
