@@ -11,3 +11,14 @@ resources:
   - ./helmrelease.yaml
   - ./networkpolicy.yaml
   - ./persistentvolumeclaim.yaml
+
+configMapGenerator:
+  # The chart renders its Vector dashboard only with its own Vector enabled, so this
+  # is a copy. Its .license file names the source to refresh it from.
+  - name: vector-k8s-monitoring-dashboard
+    files:
+      - vector-k8s-monitoring-custom.json=vector-k8s-monitoring.json
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "1"
