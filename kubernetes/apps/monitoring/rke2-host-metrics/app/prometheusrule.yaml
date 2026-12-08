@@ -1,0 +1,226 @@
+# SPDX-FileCopyrightText: 2026 Sofie Finnes <sofie+git@finnes.dev>
+#
+# SPDX-License-Identifier: MIT
+
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: drive-health
+  labels:
+    monitoring.finnes.dev/enabled: "true"
+spec:
+  groups:
+    # smartmon.prom and nvme.prom come from prometheus-node-exporter-collectors timers that run
+    # every 15 minutes. A `for` of 20m needs two runs in a row, which skips one-off smartctl misreads.
+    - name: drive-health.collection
+      rules:
+        - alert: DriveSmartDataStale
+          expr: |
+            time() - node_textfile_mtime_seconds{job="rke2-host-metrics",file=~".*/(smartmon|nvme)[.]prom"} > 3600
+            or node_textfile_scrape_error{job="rke2-host-metrics"} == 1
+          for: 20m
+          labels:
+            severity: warning
+          annotations:
+            summary: Drive health data on {{ $labels.instance }} is stale or unreadable
+            description: >-
+              Check the prometheus-node-exporter-smartmon and prometheus-node-exporter-nvme timers and
+              the files in /var/lib/prometheus/node-exporter.
+        - alert: DriveSmartDataMissing
+          expr: |
+            absent(node_textfile_mtime_seconds{job="rke2-host-metrics",file=~".*/smartmon[.]prom"})
+            or absent(node_textfile_mtime_seconds{job="rke2-host-metrics",file=~".*/nvme[.]prom"})
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: Drive health data is missing
+            description: >-
+              smartmon.prom or nvme.prom is absent, or the host node exporter is not scraped. Check that
+              prometheus-node-exporter-collectors is installed and its timers are enabled.
+        # Only drives seen in the last day are remembered, so a removed drive alerts for a day.
+        # Standby drives report no device_info and are skipped.
+        - alert: DriveDisappeared
+          expr: |
+            group by (instance, disk, device_model, serial_number) (
+              max_over_time(smartmon_device_info{job="rke2-host-metrics",serial_number!=""}[1d])
+            )
+            unless on (instance, serial_number) smartmon_device_info
+            unless on (instance, disk) (smartmon_device_active == 0)
+            and on (instance) (up{job="rke2-host-metrics"} == 1)
+          for: 30m
+          labels:
+            severity: critical
+          annotations:
+            summary: Drive {{ $labels.serial_number }} stopped reporting SMART data
+            description: >-
+              The drive last seen as {{ $labels.disk }} dropped out of smartctl's scan. Check `zpool status`
+              and the kernel log for link resets or a failed drive.
+        - alert: DriveSmartHealthFailing
+          expr: smartmon_device_smart_healthy{job="rke2-host-metrics"} == 0
+          for: 20m
+          labels:
+            severity: critical
+          annotations:
+            summary: Drive {{ $labels.disk }} fails its SMART overall health check
+            description: >-
+              The drive firmware predicts failure. Replace the drive and resilver the pool.
+    # Backblaze found the raw values of attributes 5, 187, 188, 197 and 198 the best predictors of
+    # failure, any value above zero being a reason to investigate:
+    # https://www.backblaze.com/blog/what-smart-stats-indicate-hard-drive-failures/
+    # Lifetime counters alert on an increase over the last day, so an old nonzero count stays
+    # quiet. The serial number is part of each series so a /dev/sdX reorder starts a new one.
+    - name: drive-health.sata
+      rules:
+        - alert: SataDriveReallocatedSectorsIncreased
+          expr: |
+            (
+              smartmon_reallocated_sector_ct_raw_value{job="rke2-host-metrics",type="sat"}
+              * on (instance, disk) group_left (device_model, serial_number) smartmon_device_info
+            )
+            - min_over_time((
+              smartmon_reallocated_sector_ct_raw_value{job="rke2-host-metrics",type="sat"}
+              * on (instance, disk) group_left (device_model, serial_number) smartmon_device_info
+            )[1d:5m])
+            > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: Drive {{ $labels.disk }} reallocated {{ $value }} more sectors in the last day
+            description: >-
+              SMART attribute 5 rose on {{ $labels.device_model }} {{ $labels.serial_number }}. A growing
+              count means the surface is degrading; plan a replacement.
+        - alert: SataDriveReportedUncorrectableIncreased
+          expr: |
+            (
+              smartmon_reported_uncorrect_raw_value{job="rke2-host-metrics",type="sat"}
+              * on (instance, disk) group_left (device_model, serial_number) smartmon_device_info
+            )
+            - min_over_time((
+              smartmon_reported_uncorrect_raw_value{job="rke2-host-metrics",type="sat"}
+              * on (instance, disk) group_left (device_model, serial_number) smartmon_device_info
+            )[1d:5m])
+            > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: Drive {{ $labels.disk }} reported {{ $value }} more uncorrectable errors in the last
+              day
+            description: >-
+              SMART attribute 187 rose on {{ $labels.device_model }} {{ $labels.serial_number }}. Run
+              a ZFS scrub and plan a replacement.
+        - alert: SataDriveCommandTimeoutsIncreased
+          expr: |
+            (
+              smartmon_command_timeout_raw_value{job="rke2-host-metrics",type="sat"}
+              * on (instance, disk) group_left (device_model, serial_number) smartmon_device_info
+            )
+            - min_over_time((
+              smartmon_command_timeout_raw_value{job="rke2-host-metrics",type="sat"}
+              * on (instance, disk) group_left (device_model, serial_number) smartmon_device_info
+            )[1d:5m])
+            > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: Drive {{ $labels.disk }} had more command timeouts in the last day
+            description: >-
+              SMART attribute 188 rose on {{ $labels.device_model }} {{ $labels.serial_number }}. Check
+              the cable, backplane and power before suspecting the drive.
+        # Pending and offline uncorrectable sectors are current counts that drop when a rewrite
+        # remaps them, so any nonzero value is actionable.
+        - alert: SataDrivePendingSectors
+          expr: smartmon_current_pending_sector_raw_value{job="rke2-host-metrics",type="sat"} > 0
+          for: 20m
+          labels:
+            severity: warning
+          annotations:
+            summary: Drive {{ $labels.disk }} has {{ $value }} sectors pending reallocation
+            description: >-
+              SMART attribute 197 is nonzero. Run a ZFS scrub so the pool rewrites the unreadable sectors,
+              then watch whether the count clears or turns into reallocations.
+        - alert: SataDriveOfflineUncorrectableSectors
+          expr: smartmon_offline_uncorrectable_raw_value{job="rke2-host-metrics",type="sat"} > 0
+          for: 20m
+          labels:
+            severity: warning
+          annotations:
+            summary: Drive {{ $labels.disk }} has {{ $value }} offline uncorrectable sectors
+            description: >-
+              SMART attribute 198 is nonzero. Run a ZFS scrub and a SMART long test, and plan a replacement
+              if the count stays.
+        # The IronWolf drives are rated for 70 C and have peaked at 36 C here. Sustained heat above
+        # 50 C points at a failed fan or blocked airflow.
+        - alert: SataDriveTemperatureHigh
+          expr: smartmon_temperature_celsius_raw_value{job="rke2-host-metrics",type="sat"} > 50
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: Drive {{ $labels.disk }} is at {{ $value }} C
+            description: Check the case fans and airflow around the drive bays.
+
+    - name: drive-health.nvme
+      rules:
+        # The bitmap covers spare below threshold, temperature, degraded reliability, read-only
+        # media and volatile backup failure.
+        - alert: NvmeCriticalWarning
+          expr: nvme_critical_warning{job="rke2-host-metrics"} > 0
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: NVMe drive {{ $labels.device }} raised critical warning {{ $value }}
+            description: >-
+              Decode the bitmap with `nvme smart-log /dev/{{ $labels.device }}` and replace the drive
+              if reliability is degraded or the media is read-only.
+        # The controller sets a critical warning once spare falls below its own threshold; this
+        # warns while twice that is still left.
+        - alert: NvmeAvailableSpareLow
+          expr: |
+            nvme_available_spare_ratio{job="rke2-host-metrics"}
+            < 2 * nvme_available_spare_threshold_ratio{job="rke2-host-metrics"}
+          for: 20m
+          labels:
+            severity: warning
+          annotations:
+            summary: NVMe drive {{ $labels.device }} is running out of spare blocks
+            description: Plan a replacement before spare reaches the controller's threshold.
+        - alert: NvmeWearHigh
+          expr: nvme_percentage_used_ratio{job="rke2-host-metrics"} >= 0.8
+          for: 20m
+          labels:
+            severity: warning
+          annotations:
+            summary: NVMe drive {{ $labels.device }} has used {{ $value | humanizePercentage }} of its
+              rated endurance
+            description: Plan a replacement before the drive reaches its rated write endurance.
+        - alert: NvmeMediaErrorsIncreased
+          expr: |
+            (
+              nvme_media_errors_total{job="rke2-host-metrics"}
+              * on (instance, device) group_left (model, serial) nvme_device_info
+            )
+            - min_over_time((
+              nvme_media_errors_total{job="rke2-host-metrics"}
+              * on (instance, device) group_left (model, serial) nvme_device_info
+            )[1d:5m])
+            > 0
+          labels:
+            severity: critical
+          annotations:
+            summary: NVMe drive {{ $labels.device }} logged {{ $value }} more media errors in the last
+              day
+            description: >-
+              The controller detected unrecovered data integrity errors on {{ $labels.model }} {{ $labels.serial
+              }}. Run a ZFS scrub and plan a replacement.
+        # The drive's warning composite temperature (WCTEMP) is 70 C and it has peaked at 64 C here.
+        - alert: NvmeTemperatureHigh
+          expr: nvme_temperature_celsius{job="rke2-host-metrics"} > 65
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: NVMe drive {{ $labels.device }} is at {{ $value }} C
+            description: The drive raises a critical warning at 70 C. Check airflow over the M.2 slot.

@@ -292,12 +292,27 @@
       - --timeout=300s
   changed_when: false
 
-- name: Install the Prometheus host metrics exporter
+- name: Install the Prometheus host metrics exporter and its SMART, NVMe and apt collectors
   ansible.builtin.apt:
-    name: prometheus-node-exporter
+    name:
+      - prometheus-node-exporter
+      - prometheus-node-exporter-collectors
+      - nvme-cli
+      - smartmontools
+    install_recommends: false
     state: present
     update_cache: true
     cache_valid_time: 3600
+
+# The collectors recommend ipmitool, which recommends openipmi. The host has no BMC, so openipmi's
+# init script fails at every boot. Purging drops the init script that systemd generates the unit from.
+- name: Remove the IPMI tools
+  ansible.builtin.apt:
+    name:
+      - ipmitool
+      - openipmi
+    state: absent
+    purge: true
 
 - name: Create the node exporter textfile directory
   ansible.builtin.file:
