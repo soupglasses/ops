@@ -36,26 +36,6 @@ spec:
         repository: victoriametrics/victoria-logs
         tag: v1.55.0@sha256:7bec543b83cbff641e4b568c6f28d8e9cd779e4eab3add9f8806c32af23ea1e1
       retentionPeriod: 1y
-      initContainers:
-        - name: require-restored-logs
-          # The server is distroless; the restore guard needs a separate shell image.
-          image: docker.io/library/alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
-          command: [/bin/sh, -ec]
-          args:
-            - test -d /storage/partitions && test -n "$(ls -A /storage/partitions)"
-          securityContext:
-            runAsNonRoot: true
-            runAsUser: 1000
-            allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
-            capabilities:
-              drop: [ALL]
-            seccompProfile:
-              type: RuntimeDefault
-          volumeMounts:
-            - name: server-volume
-              mountPath: /storage
-              readOnly: true
       # Alert and expand the ZFS volume rather than delete history under pressure.
       retentionDiskSpaceUsage: ""
       extraArgs:
