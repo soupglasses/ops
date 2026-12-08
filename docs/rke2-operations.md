@@ -15,21 +15,8 @@ The home cluster is one Ubuntu 26.04 server. Maintenance and reboot cause downti
 | Flux | Applications, OpenEBS, VolSync, BGP advertisements and network policies |
 | RouterOS | VLANs, routing, BGP peers, perimeter firewall and WireGuard |
 
-The host role and upgrade playbook maintain a non-secret
-`/etc/rancher/rke2/config.yaml.d/20-cilium-ingress.yaml` drop-in with
-`ingress-controller: [none]`. RKE2 1.36 otherwise selects Traefik when no
-ingress-nginx HelmChart exists, including clusters already using another Gateway API controller.
-This preserves Flux-managed ingress without rereading or rewriting credentials
-during maintenance. See [RKE2 ingress selection](https://github.com/rancher/rke2/blob/v1.36.4%2Brke2r1/pkg/bootstrap/bootstrap.go).
-
-The same drop-in appends `rke2-gateway-api-crd` to RKE2's disabled components.
-Gateway API CRDs belong to Flux. RKE2's bundled chart otherwise takes Helm ownership
-and can replace the declared schemas during a node upgrade. Its CRDs carry
-`helm.sh/resource-policy: keep`, so disabling an already-installed chart preserves
-the CRDs and their objects; reconcile `network/gateway-api-crds` afterward
-to restore the Git-declared bundle. Kept CRDs that the bundle does not declare,
-such as TLSRoute, TCPRoute, UDPRoute and ListenerSet, are leftovers; delete them
-once they hold no objects.
+RKE2's bundled ingress controller and Gateway API CRD chart are disabled by a
+drop-in from the `rke2` role, so Flux owns both.
 
 Do not install a second Cilium, CoreDNS or snapshot-controller release through Flux.
 RKE2 already installs Cilium through Helm. Keeping its bundled chart gives a single

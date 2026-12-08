@@ -22,11 +22,6 @@ and log-collection namespaces because VictoriaLogs does not implement authorizat
 Grafana discovers the provisioned `VictoriaLogs` datasource and bundled dashboards by label. The
 Grafana deployment must install the signed `victoriametrics-logs-datasource` plugin before startup.
 
-The Vector K8S Monitoring dashboard is kept in `app/vector-k8s-monitoring.json`,
-rendered from the [upstream chart 0.12.3](https://github.com/VictoriaMetrics/helm-charts/tree/victoria-logs-single-0.12.3/charts/victoria-logs-single).
-Its three event-rate panels use `e/s`. When upgrading the chart, refresh this copy
-and retain that unit change. The chart copy is excluded from Grafana discovery.
-
 ## Recovery contract
 
 VictoriaLogs intentionally has no backups. Its existing log data remains on the PVC,
