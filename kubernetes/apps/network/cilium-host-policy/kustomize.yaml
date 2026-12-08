@@ -9,8 +9,6 @@ metadata:
   name: &app cilium-host-policy
   namespace: &namespace network
 spec:
-  # Enable only after the access and recovery drill in docs/rke2-operations.md.
-  suspend: true
   path: ./kubernetes/apps/network/cilium-host-policy/app
   commonMetadata:
     labels:
