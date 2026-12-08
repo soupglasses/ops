@@ -6,36 +6,26 @@ SPDX-License-Identifier: MIT
 
 # PancakeSlicer
 
-[PancakeSlicer](https://github.com/ZimengXiong/PancakeSlicer) slices models in the
-browser and sends prints to the Bambu Lab A1 mini. It is served at
-`https://pancake.home.finnes.dev` through the
-[private Gateway](../../network/private-gateway/README.md), so only the trusted
-LAN and VPN can reach it.
+[PancakeSlicer](https://github.com/ZimengXiong/PancakeSlicer) slices models in the browser
+and sends them to the Bambu Lab A1 mini. It lives at `https://pancake.home.finnes.dev`
+behind the [private Gateway](../../network/private-gateway/README.md).
 
-## Sign-in
+It has no accounts of its own. It listens on loopback, and the
+[oauth2-proxy](../../../components/oauth2-proxy/README.md) sidecar is the only way in. To
+let someone print, add them to `pancakeslicer.user` in Canaille.
 
-PancakeSlicer has no user accounts and serves every read request, including the camera
-stream, without authentication. It therefore listens on loopback only, and the sidecar
-from the [oauth2-proxy component](../../../components/oauth2-proxy/README.md) is the
-pod's single entry point. The proxy signs users in through
-Canaille with the `default.pancakeslicer` client. Canaille admits only members of
-`pancakeslicer.user`; manage that membership in Canaille. The health endpoint
-is the one path the proxy serves without a session, for the kubelet probes.
+## Setup
 
-## Printer
+1. On the printer, turn on LAN Only mode and Developer Mode. Without both it refuses print
+   commands.
+2. In PancakeSlicer, add the printer with host `bambulab-a1-mini.home.arpa`, its serial
+   number and its access code. Discovery can't see the printer from the pod network, so
+   enter it by hand.
 
-The printer must be in LAN Only mode with Developer Mode enabled, or it refuses print
-and control commands. Add it in the PancakeSlicer interface with host
-`bambulab-a1-mini.home.arpa`, its serial number and its access code. Discovery cannot
-find it from the pod network. PancakeSlicer stores the access code on its data volume;
-it is not kept in Git.
+> [!NOTE]
+> The printer's DNS name, the egress policy and the
+> [router rule](../../../../docs/routeros-bgp-config.md#printer-access) all depend on its
+> static DHCP lease.
 
-The pod reaches the printer by that DNS name only. The name, the egress policy and the
-[router rule](../../../../docs/routeros-bgp-config.md#printer-access) all follow the
-printer's static DHCP lease.
-
-## Data
-
-The data volume holds projects, profiles and the printer connection. It is
-deliberately not backed up: after a rebuild, add the printer again and re-import any
-profiles.
+Projects, profiles and the printer connection are not backed up. After a rebuild, add the
+printer again and re-import your profiles.

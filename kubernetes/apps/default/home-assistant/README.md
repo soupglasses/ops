@@ -6,24 +6,26 @@ SPDX-License-Identifier: MIT
 
 # Home Assistant
 
-Home Assistant runs on its own host on the trusted LAN, outside the cluster. The
-cluster only publishes it at `https://ha.home.finnes.dev` through the
-[private Gateway](../../network/private-gateway/README.md). The Gateway
-terminates TLS with its Let's Encrypt certificate, so clients need no private CA, and
-forwards plain HTTP to Home Assistant on port 8123.
+Home Assistant runs on its own machine on the LAN, not in the cluster. The cluster only
+puts it behind the [private Gateway](../../network/private-gateway/README.md) at
+`https://ha.home.finnes.dev`, through a Service with a hand-written EndpointSlice that
+points at the host's static lease.
 
-The selectorless Service and its EndpointSlice point at the host's static lease,
-`172.21.69.9`. The Gateway's proxy egress policy allows that Service on port 8123, and
-the [router rule](../../../../docs/routeros-bgp-config.md#home-assistant-access) lets the
-NAS open connections to it. Change the address in the EndpointSlice and the router
-script together.
+> [!IMPORTANT]
+> The host's address lives in two places: the EndpointSlice and the
+> [router rule](../../../../docs/routeros-bgp-config.md#home-assistant-access). Change both
+> at once.
 
-## Home Assistant configuration
+## Setup
 
-Home Assistant rejects forwarded requests from proxies it does not trust. Under
-Settings > System > Network, enable `X-Forwarded-For` and add the NAS, `172.21.71.10`, as
-a trusted proxy. Cilium masquerades the Gateway's requests to that address. Home
-Assistant ignores an `http:` block in `configuration.yaml` once these settings are
-managed in the UI.
+Home Assistant rejects proxied requests until it trusts the proxy:
 
-Set the companion app's server URL to `https://ha.home.finnes.dev`.
+1. Open **Settings > System > Network**.
+2. Enable `X-Forwarded-For`.
+3. Add the NAS, `172.21.71.10`, as a trusted proxy. The Gateway's requests arrive from
+   that address.
+
+Leave out the `http:` block in `configuration.yaml`. Home Assistant ignores it once these
+settings are managed in the UI.
+
+In the companion app, set the server URL to `https://ha.home.finnes.dev`.

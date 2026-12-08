@@ -4,21 +4,18 @@ SPDX-FileCopyrightText: 2026 Sofie Finnes <sofie+git@finnes.dev>
 SPDX-License-Identifier: 0BSD
 -->
 
-# Minecraft operations
+# Minecraft
 
-The server pauses world ticking when no players are online. It keeps the world
-loaded and accepts connections, so pausing reduces CPU usage without releasing all
-memory. Backup quiescing separately flushes the world and briefly disables automatic
-saving while VolSync takes its snapshot.
+Players connect to `mc.finnes.dev`. Voice chat uses the same address over UDP, on the
+shared public address described in the [public Gateway](../../network/public-gateway/README.md).
+RCON is only reachable from pods in `default`.
 
-Java starts with a smaller heap than its maximum, and G1's periodic idle collection
-returns unused heap to the operating system. Live world and
-mod objects remain resident, and container memory also includes native allocations
-outside the Java heap. Equal initial and maximum heap sizes prevent this shrinking.
+When the last player leaves, the server stops ticking the world and the JVM hands unused
+heap back to the host. On the [application dashboard](../../../../docs/application-dashboard.md)
+that shows up as memory falling over several minutes. It won't drop to a fixed size.
 
-Use the application dashboard to compare memory working set before and after players
-leave. Allow a full periodic collection interval after pausing. A lower initial
-heap does not guarantee a fixed idle footprint.
+## Backups
 
-References: [container JVM settings](https://docker-minecraft-server.readthedocs.io/en/latest/configuration/jvm-options/)
-and [G1 idle collection](https://docs.oracle.com/en/java/javase/25/gctuning/garbage-first-g1-garbage-collector1.html).
+The world is backed up with [VolSync](../../../components/volsync/README.md). Before each
+snapshot the server flushes the world over RCON and turns autosave off until the snapshot
+is done. After a rebuild, the server waits for its world to be restored before it starts.

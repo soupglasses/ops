@@ -88,6 +88,3 @@ On a replacement OS with surviving disks, import the existing pool through the n
 host role and remount the preserved dataset. The NFS CSI StorageClass uses a fixed
 `library` subdirectory and `onDelete: retain`. Recreating the media PVC rebinds that
 directory. Local snapshots, if present, do not survive NAS or pool loss.
-
-Removing the retired backup history is tracked in
-[#148](https://github.com/soupglasses/ops/issues/148).
