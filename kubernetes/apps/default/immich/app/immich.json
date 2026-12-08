@@ -24,6 +24,6 @@
   },
   "storageTemplate": {
     "enabled": true,
-    "template": "{{y}}/{{MM}}/{{filename}}"
+    "template": "{{#if album}}{{album}}{{else}}Default{{/if}}/{{y}}/{{MM}}/{{filename}}"
   }
 }

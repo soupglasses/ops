@@ -43,13 +43,17 @@ kept on disk without its database entry. Immich's retention removes older dumps 
 kinds.
 
 The [storage template](https://docs.immich.app/administration/storage-template) files
-each original under `library/<storage label>/<year>/<month>/<filename>`, so the
-backed-up originals stay readable without Immich. Dates rather than albums keep paths
-stable, since an asset in several albums follows the most recently created one. Immich
-adds a sequence number to a filename that is already taken. Storage labels come from the
-`preferred_username` claim when Immich creates an account. After changing the template,
-run **Storage Template Migration** in **Administration > Job Queues** to move existing
-files.
+each original under `library/<storage label>/<album>/<year>/<month>/<filename>`, or
+under `Default` in place of the album when the asset is in none, so the backed-up
+originals stay readable and sorted without Immich. An asset in several albums follows the
+most recently created one. Immich adds a sequence number to a filename that is already
+taken. Storage labels come from the `preferred_username` claim when Immich creates an
+account.
+
+Immich files an asset when it is uploaded, before the mobile app adds it to an album, and
+does not move it when albums change. Run **Storage Template Migration** in
+**Administration > Job Queues** after adding to, renaming, or removing albums, and after
+changing the template.
 
 Machine learning runs on the GPU through the `nvidia` RuntimeClass and the
 [device plugin](../../kube-system/nvidia-device-plugin).
