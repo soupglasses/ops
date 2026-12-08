@@ -17,6 +17,9 @@ Add people to `media.jellyfin.user` in Canaille to let them in, or to
 `media.jellyfin.admin` to make them administrators. If LDAP is down, use the recovery
 administrator from the encrypted Secret.
 
+People sign in with either their username or their email address. Keep email addresses
+unique in the directory, or a sign-in can match the wrong account.
+
 Crossplane generates the LDAP bind password. To rotate it, change `rotationID` on the
 ServiceAccount.
 

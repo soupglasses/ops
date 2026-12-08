@@ -48,4 +48,6 @@ spec:
                 capabilities:
                   drop:
                     - ALL
+      # Crossplane grants package-owned Deployments broad Secret access, so deployment.yaml runs
+      # the same image under a namespaced Role instead.
       replicas: 0

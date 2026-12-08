@@ -4,101 +4,54 @@ SPDX-FileCopyrightText: 2025 Sofie <sofie+git@mailbox.org>
 SPDX-License-Identifier: MIT
 -->
 
-# RouterOS server VLAN and Cilium BGP configuration
+# RouterOS operations
 
-This records the desired RB5009 configuration for native public ingress. It omits
-unrelated default, LAN, container, and remote-access WireGuard configuration.
-Private keys are never included.
+The RB5009 is configured by hand through WinBox or the RouterOS CLI. This page is the
+recipe for the parts the cluster depends on: the server VLAN, IPv6, BGP with Cilium, the
+firewall and public ingress. Together with the scripts in `scripts/`, it is what you
+rebuild the router from. It leaves out the default, LAN, container and WireGuard
+configuration, and never includes private keys. For the address plan and the traffic
+paths, see [network topology](network-topology.md).
 
-## Native IPv6
+- [Making changes](#making-changes)
+- [Server VLAN 71](#server-vlan-71)
+- [DHCP](#dhcp)
+- [IPv6](#ipv6)
+- [BGP](#bgp)
+- [Firewall](#firewall)
+- [Public ingress](#public-ingress)
+- [Scripted additions](#scripted-additions)
+  - [Private application gateway](#private-application-gateway)
+  - [Printer access](#printer-access)
+  - [Home Assistant access](#home-assistant-access)
+- [Verification](#verification)
+- [BGP passwords](#bgp-passwords)
+- [Recovery](#recovery)
 
-The ISP routes `2a13:e745:1ee8::/48` to the static WAN address. Each local network
-gets a `/64` whose subnet ID follows the corresponding IPv4 network or VLAN number.
-The WireGuard range remains reserved. Kubernetes uses
-`2a13:e745:1ee8:68::10/128` as its shared public service VIP.
+## Making changes
 
-```routeros
-/ipv6/address
-add address=2a13:e740:285:893a::2/64 interface=ether1 advertise=no \
-    comment="ISP static IPv6 WAN"
-add address=2a13:e745:1ee8:69::1/64 interface=bridge advertise=yes \
-    comment="Trusted LAN IPv6"
-add address=2a13:e745:1ee8:71::1/64 interface=vlan71-servers advertise=yes \
-    comment="Server VLAN 71 IPv6"
+> [!WARNING]
+> The `add` commands below describe a clean installation. On a running router, find the
+> named objects and change them in place. Pasting the recipe over an existing setup
+> duplicates rules and breaks their order.
 
-/ipv6/route
-add dst-address=::/0 gateway=2a13:e740:285:893a::1%ether1 distance=1 \
-    comment="ISP static IPv6 default"
+1. Save a password-encrypted binary backup and copy it off the router. Keep a sanitized
+   text export and the RouterOS version with it.
+2. Turn on Safe Mode for the session.
+3. Make the change, keeping rule order, the exact prefix filters and WireGuard access
+   intact.
+4. Open a new administrator connection to confirm you can still get in, then release
+   Safe Mode.
 
-/ipv6/nd
-set 0 interface=bridge advertise-dns=self
-add interface=vlan71-servers advertise-dns=self
-```
-
-Router advertisements run only on the trusted bridge and server VLAN, never the WAN.
-RDNSS points clients at the RouterOS DNS resolver. The active reservations are:
-
-```text
-2a13:e745:1ee8:68::10/128  Kubernetes public service VIP
-2a13:e745:1ee8:70::/64  remote-access WireGuard
-```
-
-The server VLAN is not a member of the broad `LAN` interface list. Add narrow rules
-before the default non-LAN drops so it can use RouterOS DNS and reach the Internet
-without gaining access to the trusted LAN. The isolation drop precedes the default
-broad ICMPv6 forward accept.
-
-```routeros
-/ipv6/firewall/filter
-add chain=input action=accept protocol=udp dst-port=53 \
-    in-interface=vlan71-servers \
-    place-before=[find where chain=input in-interface-list=!LAN action=drop] \
-    comment="Allow IPv6 DNS UDP from server VLAN"
-add chain=input action=accept protocol=tcp dst-port=53 \
-    in-interface=vlan71-servers \
-    place-before=[find where chain=input in-interface-list=!LAN action=drop] \
-    comment="Allow IPv6 DNS TCP from server VLAN"
-add chain=forward action=accept connection-state=new \
-    in-interface=vlan71-servers out-interface-list=WAN \
-    place-before=[find where chain=forward in-interface-list=!LAN action=drop] \
-    comment="Allow server VLAN IPv6 internet egress"
-add chain=forward action=drop connection-state=new \
-    in-interface=vlan71-servers out-interface=bridge \
-    place-before=[find where chain=forward protocol=icmpv6 action=accept] \
-    comment="Block server VLAN IPv6 to trusted LAN"
-```
-
-Verification:
-
-```routeros
-/ipv6/address/print detail where global
-/ipv6/route/print detail
-/ipv6/nd/print detail
-/ipv6/nd/prefix/print detail
-/ipv6/firewall/filter/print stats
-```
-
-## DNS observability
-
-RouterOS is distributed as the resolver through IPv4 DHCP and IPv6 RDNSS, but client
-DNS is not destination-NATed. A passthrough rule after FastTrack counts new direct
-IPv4 UDP/53 flows without accepting, dropping, or redirecting them. Router-local DNS
-does not traverse the forward chain and is therefore excluded.
-
-```routeros
-/ip/firewall/filter
-add chain=forward action=passthrough connection-state=new protocol=udp \
-    dst-port=53 dst-address-type=!local in-interface-list=!WAN \
-    out-interface-list=WAN \
-    place-before=[find where comment="defconf: accept established,related, untracked"] \
-    comment="Count direct outbound DNS UDP"
-```
+A text export leaves out secrets. Keep the BGP passwords, WireGuard keys, SSH keys and
+backup passwords somewhere independent of the router. Never reset the whole router to
+apply a Kubernetes change.
 
 ## Server VLAN 71
 
-The dedicated bridge avoids changing VLAN filtering on the trusted-LAN bridge.
-`ether8` is an untagged access port; the bridge CPU is tagged so the VLAN interface
-can provide routing and DHCP.
+The servers get their own bridge, so VLAN filtering never changes on the trusted-LAN
+bridge. `ether8` is an untagged access port, and the bridge CPU is tagged so the VLAN
+interface can route and serve DHCP.
 
 ```routeros
 /interface/bridge
@@ -123,9 +76,9 @@ add address=172.21.71.1/24 interface=vlan71-servers \
     comment="Server VLAN gateway"
 ```
 
-For a safe migration, create the bridge with `vlan-filtering=no`, configure its VLAN
-interface, VLAN table, address, DHCP, and firewall, move only `ether8`, and then enable
-filtering. The main LAN bridge is never changed.
+To build it without losing the link, create the bridge with `vlan-filtering=no`. Add the
+VLAN interface, VLAN table, address, DHCP and firewall rules, move `ether8` over, and
+only then turn filtering on.
 
 ## DHCP
 
@@ -144,31 +97,76 @@ add name=dhcp-servers interface=vlan71-servers address-pool=dhcp-servers \
 /ip/dhcp-server/lease
 add address=172.21.71.10 mac-address=30:9C:23:82:38:72 \
     server=dhcp-servers comment="nas"
-```
-
-The live DHCP server also runs the `dhcp-to-dns` lease script, whose source is
-[`scripts/router-dhcp-to-dns.rsc`](../scripts/router-dhcp-to-dns.rsc). It maintains
-`nas.home.arpa`, and `k8s.home.arpa` remains a CNAME to that name.
-
-A static lease is the one place that ties a device's MAC address, IP address and name
-together. The script names a lease by the hostname the device sends, or by the lease
-comment when it sends none. Firewall rules and cluster workloads refer to the resulting
-DNS name, so changing a device's address means changing its lease and nothing else.
-
-```routeros
-/ip/dhcp-server/lease
 add address=172.21.69.50 mac-address=94:A9:90:22:6A:48 \
     server=dhcp comment="bambulab-a1-mini"
 ```
 
+`nas` sets its addresses statically. Its lease only keeps the address from being handed
+to anything else.
+
+The DHCP servers run the `dhcp-to-dns` lease script from
+[`scripts/router-dhcp-to-dns.rsc`](../scripts/router-dhcp-to-dns.rsc). It names each
+lease in `home.arpa` after the hostname the device sends, or after the lease comment when
+it sends none. `k8s.home.arpa` is a CNAME to `nas.home.arpa`. Firewall rules and
+workloads refer to these names, so to move a device, change its static lease.
+
+## IPv6
+
+The ISP routes the `/48` to the static WAN address. Router advertisements run on the
+trusted bridge and the server VLAN only, and advertise the router as DNS server.
+
+```routeros
+/ipv6/address
+add address=2a13:e740:285:893a::2/64 interface=ether1 advertise=no \
+    comment="ISP static IPv6 WAN"
+add address=2a13:e745:1ee8:69::1/64 interface=bridge advertise=yes \
+    comment="Trusted LAN IPv6"
+add address=2a13:e745:1ee8:71::1/64 interface=vlan71-servers advertise=yes \
+    comment="Server VLAN 71 IPv6"
+
+/ipv6/route
+add dst-address=::/0 gateway=2a13:e740:285:893a::1%ether1 distance=1 \
+    comment="ISP static IPv6 default"
+
+/ipv6/nd
+set 0 interface=bridge advertise-dns=self
+add interface=vlan71-servers advertise-dns=self
+```
+
+The server VLAN isn't in the `LAN` interface list. These rules go before the default
+non-LAN drops so it can use the router's DNS and reach the internet. The isolation drop
+goes before the default ICMPv6 forward accept.
+
+```routeros
+/ipv6/firewall/filter
+add chain=input action=accept protocol=udp dst-port=53 \
+    in-interface=vlan71-servers \
+    place-before=[find where chain=input in-interface-list=!LAN action=drop] \
+    comment="Allow IPv6 DNS UDP from server VLAN"
+add chain=input action=accept protocol=tcp dst-port=53 \
+    in-interface=vlan71-servers \
+    place-before=[find where chain=input in-interface-list=!LAN action=drop] \
+    comment="Allow IPv6 DNS TCP from server VLAN"
+add chain=forward action=accept connection-state=new \
+    in-interface=vlan71-servers out-interface-list=WAN \
+    place-before=[find where chain=forward in-interface-list=!LAN action=drop] \
+    comment="Allow server VLAN IPv6 internet egress"
+add chain=forward action=drop connection-state=new \
+    in-interface=vlan71-servers out-interface=bridge \
+    place-before=[find where chain=forward protocol=icmpv6 action=accept] \
+    comment="Block server VLAN IPv6 to trusted LAN"
+```
+
 ## BGP
+
+The filters accept only the exact VIP routes and reject everything else Cilium sends.
 
 ```routeros
 /routing/filter/rule
 add chain=cilium-bgp-in-v4 \
     rule="if (dst in 172.21.68.10/32) {accept}" \
     comment="Accept Cilium LoadBalancer IP"
-add chain=cilium-bgp-in-v4 rule="reject" comment="Reject other Cilium IPv4 routes"
+add chain=cilium-bgp-in-v4 rule="reject" comment="ansible:cilium:bgp:v4:reject"
 add chain=cilium-bgp-in-v6 \
     rule="if (dst in 2a13:e745:1ee8:68::10/128) {accept}" \
     comment="Accept Cilium IPv6 LoadBalancer IP"
@@ -185,21 +183,13 @@ add name=cilium-bgp-v6 instance=bgp-instance-1 remote.address=2a13:e745:1ee8:71:
     comment="Cilium IPv6 BGP peering - home cluster"
 ```
 
-Cilium advertises `172.21.68.10/32` and `2a13:e745:1ee8:68::10/128` with their matching
-node-address next hops. RouterOS does not need either pod CIDR for ingress forwarding,
-so the filters deliberately reject every other route.
+The private gateway script finds the IPv4 reject rule by its comment, so keep it. Both
+connections also need their TCP-MD5 password; see [BGP passwords](#bgp-passwords).
 
-Both sessions require distinct TCP-MD5 passwords matching the existing encrypted
-Ansible inventory and the `password` keys in `cilium-bgp-ipv4-auth` and
-`cilium-bgp-ipv6-auth` in `kube-system`. An operator supplies those values through the
-router administrator interface; they are intentionally absent from these examples.
-Preserve configured passwords when adopting the router into native management.
+## Firewall
 
-## Firewall policy
-
-These input accepts must be before `defconf: drop all not coming from LAN`. The
-forward drop must be after established/related acceptance and before later forwarding
-accepts.
+The input accepts go before `defconf: drop all not coming from LAN`. The forward drop
+goes after the established and related accept, and before any later forward accepts.
 
 ```routeros
 /ip/firewall/filter
@@ -223,13 +213,19 @@ add chain=input action=accept in-interface=vlan71-servers \
     protocol=tcp dst-port=179 comment="Allow IPv6 BGP from Cilium"
 ```
 
-The established/related rule allows replies when a trusted-LAN client initiated the
-connection. There is intentionally no server-VLAN-to-WAN drop.
+A passthrough rule after FastTrack counts new IPv4 DNS queries that go straight to an
+outside resolver. It doesn't accept, drop or redirect them.
 
-## Native public ingress
+```routeros
+/ip/firewall/filter
+add chain=forward action=passthrough connection-state=new protocol=udp \
+    dst-port=53 dst-address-type=!local in-interface-list=!WAN \
+    out-interface-list=WAN \
+    place-before=[find where comment="defconf: accept established,related, untracked"] \
+    comment="Count direct outbound DNS UDP"
+```
 
-The UDP exception keeps the direct remote-access WireGuard listener on RouterOS.
-Kubernetes services determine which of the translated ports have listeners.
+## Public ingress
 
 ```routeros
 /ip/firewall/nat
@@ -267,6 +263,77 @@ add chain=forward action=accept in-interface=ether1 \
     comment="Allow public IPv6 UDP services to Cilium"
 ```
 
+When you publish a new port, add it to the IPv6 rules. The IPv4 rules already forward
+every port except WireGuard's.
+
+## Scripted additions
+
+These scripts add rules only when they are missing, and stop unless the anchor rules
+from the recipe above exist. To apply one:
+
+1. Take an encrypted off-device backup.
+2. Keep a separate interactive `ssh router` session open in Safe Mode.
+3. Copy the script over and import it. Use `/import` so RouterOS parses each
+   conditional block as a whole; don't paste the lines into the CLI one by one.
+
+   ```bash
+   scp -O scripts/router-<name>.rsc router:ops-<name>.rsc
+   ssh router '/import file-name=ops-<name>.rsc'
+   ```
+
+4. Check the new rules and their order, public service reachability and a fresh
+   administrator connection, then release Safe Mode.
+
+### Private application gateway
+
+[`router-private-gateway.rsc`](../scripts/router-private-gateway.rsc) accepts the
+`172.21.68.11/32` route from Cilium, allows TCP 443 to it from the trusted LAN, WireGuard
+and `nas` with both source prefix and incoming interface checked, and drops everything
+else to that address. It adds no NAT. See the
+[private Gateway](../kubernetes/apps/network/private-gateway/README.md).
+
+To roll it back in Safe Mode:
+
+```routeros
+/ip/firewall/filter/remove [find where comment~"^ops:cilium:private:"]
+/routing/filter/rule/remove [find where comment="ops:cilium:private:v4:accept"]
+```
+
+### Printer access
+
+[`router-pancakeslicer.rsc`](../scripts/router-pancakeslicer.rsc) lets
+[PancakeSlicer](../kubernetes/apps/default/pancakeslicer/README.md) on `nas` open TCP
+connections to the 3D printer, on any port, since the printer picks a new FTPS data port
+for every upload. The rule matches the address lists `nas` and `bambulab-a1-mini`, which
+hold the names `dhcp-to-dns` gives the two static leases. The script also replaces a
+hand-made printer DNS record with the one from the lease, so upload the current
+`dhcp-to-dns` source first:
+
+```bash
+scp -O scripts/router-dhcp-to-dns.rsc router:ops-dhcp-to-dns.rsc
+```
+
+To roll it back in Safe Mode:
+
+```routeros
+/ip/firewall/filter/remove [find where comment="ops:pancakeslicer:printer"]
+/ip/firewall/address-list/remove [find where comment~"^ops:pancakeslicer:"]
+```
+
+### Home Assistant access
+
+[`router-home-assistant.rsc`](../scripts/router-home-assistant.rsc) lets the private
+Gateway on `nas` reach
+[Home Assistant](../kubernetes/apps/default/home-assistant/README.md) on TCP 8123. It needs
+a static lease for Home Assistant at `172.21.69.9`.
+
+To roll it back in Safe Mode:
+
+```routeros
+/ip/firewall/filter/remove [find where comment="ops:home-assistant:http"]
+/ip/firewall/address-list/remove [find where comment~"^ops:home-assistant:"]
+```
+
 ## Verification
 
 ```routeros
@@ -275,156 +342,59 @@ add chain=forward action=accept in-interface=ether1 \
 /ipv6/route/print detail where dst-address=2a13:e745:1ee8:68::10/128
 /ip/dhcp-server/lease/print detail where address=172.21.71.10
 /interface/bridge/vlan/print detail where bridge=bridge-servers
+/ipv6/firewall/filter/print stats
 ```
 
-Expected route:
+The VIP routes should point at `nas` on the server VLAN:
 
 ```text
 172.21.68.10/32 gateway=172.21.71.10%vlan71-servers
 2a13:e745:1ee8:68::10/128 gateway=2a13:e745:1ee8:71::10%vlan71-servers
 ```
 
-From outside the home network, verify HTTPS, Minecraft TCP, voice-chat UDP, and
-UDP/51821. NAT and filter counters can confirm UDP packets where the application does
-not provide a probe response.
+From outside the home network, check HTTPS, Minecraft over TCP, voice chat over UDP, and
+WireGuard on UDP 51821. Where a UDP service doesn't answer a probe, watch the NAT and
+filter counters instead.
 
-## Native management and recovery
+## BGP passwords
 
-Use WinBox or the RouterOS CLI through the independent administrator account.
-For an existing router, inspect named objects first and update them in place; the
-`add` examples above describe a clean installation and must not be pasted over an
-existing setup. Preserve rule order, exact prefix filters and WireGuard access.
-The existing `ansible:cilium:*` comments are useful identifiers and need not be renamed.
+Each BGP connection has its own TCP-MD5 password. The same value is in the encrypted
+Ansible inventory and in the `password` key of `cilium-bgp-ipv4-auth` or
+`cilium-bgp-ipv6-auth` in `kube-system`. Set it on the router through the administrator
+interface.
 
-Before changing networking or firewall rules, save a password-encrypted binary backup
-and copy it off the router using the human credential workflow. Also keep a sanitized
-text export and the RouterOS version. A text export omits secrets and does not replace
-independent custody of BGP passwords, WireGuard keys, SSH keys and backup passwords.
-Use Safe Mode for small changes and verify a new administrator connection before
-committing them. Never reset the whole router to apply a Kubernetes configuration.
+To rotate a password, do one address family per maintenance window:
 
-For recovery onto the same compatible device, restore the encrypted native backup
-through console or independent management access. For replacement hardware, restore
-from the sanitized recipe and independently held secrets, adapting only physical port
-mapping. Restore management and WireGuard first, then VLAN/DNS/NTP, firewall/NAT, BGP,
-and finally public application traffic. Verify both address families and exact VIP
-routes with the checks above.
+1. Keep the previous inventory revision and a router backup.
+2. Change the password in the encrypted inventory, and set the same value on the matching
+   router connection.
+3. Run `task ansible:apply` to update the Cilium Secret. The route drops briefly.
+4. Check the session, the exact VIP route and outside traffic before you rotate the other
+   family.
 
-After the independent administrator path and off-device backup are verified, retire
-the old router automation identity:
+If peering doesn't come back, put the previous value back on both sides and check again.
 
-```routeros
-/user disable [find where name="ansible"]
-/user/ssh-keys remove [find where user="ansible"]
-```
+> [!CAUTION]
+> To revoke a password in an emergency, disable the BGP connection first and check that
+> the route is withdrawn. Replace the password on both sides before you enable it again.
+> Never remove authentication from a live session to get connectivity back.
 
-Leave the controller's DHCP reservation intact; it may still be used for host SSH
-source restrictions. Removing Ansible code never requires deleting working router
-rules, BGP connections, VLANs or DHCP leases.
+## Recovery
 
-### BGP password rotation
+`ansible/backups/router/` holds an encrypted binary backup, with its password encrypted
+by SOPS next to it. Restoring it needs the age key and a compatible device and RouterOS
+version. A binary backup doesn't move to different hardware.
 
-Rotate one family per maintenance window. Preserve the previous encrypted inventory
-revision and router backup. A human updates the existing encrypted inventory and sets
-the matching RouterOS connection's TCP-MD5 password through the administrator interface.
-Run the operator-owned `task ansible:apply` to update the Cilium Secret, then verify the
-session, exact VIP route and external application traffic before rotating the other
-family. There is a brief route withdrawal; no password-generation counter is needed.
-If peering fails, restore the previous value on both sides and repeat the checks.
+1. On the same kind of device, restore the encrypted backup from the console or another
+   independent management path.
+2. On new hardware, rebuild from this recipe and the independently held secrets, adapting
+   only the port mapping.
 
-For emergency revocation, disable the affected named BGP connection first and verify
-route withdrawal. Replace its credentials on both sides before reenabling it. Never
-remove a live route's authentication merely to recover connectivity.
+Restore in this order: management and WireGuard, then VLAN, DNS and NTP, then firewall and
+NAT, then BGP, and public application traffic last. Check both address families and the
+exact VIP routes with [the verification commands](#verification).
 
-References: [configuration and Safe Mode](https://help.mikrotik.com/docs/spaces/ROS/pages/328155/Configuration+Management),
-[encrypted backups](https://help.mikrotik.com/docs/spaces/ROS/pages/40992852/Backup).
+## References
 
-## Private application gateway
-
-The private IPv4 Gateway uses `172.21.68.11/32`. Import this exact BGP prefix
-alongside the existing public `172.21.68.10/32`; keep the terminal reject rule.
-The private address has no WAN NAT mapping or public IPv6 counterpart.
-
-After an encrypted off-device backup, apply
-[`scripts/router-private-gateway.rsc`](../scripts/router-private-gateway.rsc)
-through the native import parser under Safe Mode:
-
-```sh
-scp -O scripts/router-private-gateway.rsc router:ops-private-gateway.rsc
-ssh router '/import file-name=ops-private-gateway.rsc'
-```
-
-Keep a separate interactive `ssh router` session in Safe Mode while importing.
-Verify a fresh administrator connection, rule ordering, public service reachability
-and the intended changes before releasing Safe Mode. The script adds named rules
-only when absent and requires the existing public/BGP rejection anchors. It allows
-TCP 443 from the trusted LAN, VPN and NAS with both source prefixes and incoming
-interfaces constrained, then drops other forwarding to the private VIP. Public NAT
-rules remain unchanged. Do not invoke multiline script contents as individual SSH
-CLI lines; use `/import` so conditional blocks are parsed together.
-
-The encrypted RouterOS 7.24.3 pre-change backup is stored under
-`ansible/backups/router/pre-private-bgp-20261017.backup`, with its independently
-SOPS-encrypted recovery password alongside it. Recovery requires the corresponding
-age private key and compatible RouterOS hardware/software. Keep those recovery keys
-off-cluster. The maintained source recipe and script remain necessary for hardware
-replacement; the binary backup alone is not a portable installation recipe.
-
-To roll back only these private additions under Safe Mode:
-
-```routeros
-/ip/firewall/filter/remove [find where comment~"^ops:cilium:private:"]
-/routing/filter/rule/remove [find where comment="ops:cilium:private:v4:accept"]
-```
-
-## Printer access
-
-[PancakeSlicer](../kubernetes/apps/default/pancakeslicer/README.md) runs on the NAS
-and opens TCP connections to the 3D printer on the trusted LAN. One accept rule ahead
-of the server-VLAN block permits exactly that pair. It matches the address lists `nas`
-and `bambulab-a1-mini`, which hold the DNS names the `dhcp-to-dns` script derives from
-the two static leases. The rule covers every TCP port because the printer chooses a
-new FTPS data port for each upload.
-
-After an encrypted off-device backup, apply
-[`scripts/router-pancakeslicer.rsc`](../scripts/router-pancakeslicer.rsc) under Safe
-Mode in the same way as the private gateway script. It also installs the current
-`dhcp-to-dns` source and replaces the hand-made printer DNS record with the one
-derived from the lease:
-
-```sh
-scp -O scripts/router-dhcp-to-dns.rsc router:ops-dhcp-to-dns.rsc
-scp -O scripts/router-pancakeslicer.rsc router:ops-pancakeslicer.rsc
-ssh router '/import file-name=ops-pancakeslicer.rsc'
-```
-
-To roll back only the printer access under Safe Mode:
-
-```routeros
-/ip/firewall/filter/remove [find where comment="ops:pancakeslicer:printer"]
-/ip/firewall/address-list/remove [find where comment~"^ops:pancakeslicer:"]
-```
-
-## Home Assistant access
-
-The private Gateway forwards
-[Home Assistant](../kubernetes/apps/default/home-assistant/README.md) to its host on the
-trusted LAN. One accept rule ahead of the server-VLAN block permits TCP 8123 from the
-address list `nas` to the address list `home-assistant`, which holds the host's static
-lease address.
-
-After an encrypted off-device backup, apply
-[`scripts/router-home-assistant.rsc`](../scripts/router-home-assistant.rsc) under Safe
-Mode:
-
-```sh
-scp -O scripts/router-home-assistant.rsc router:ops-home-assistant.rsc
-ssh router '/import file-name=ops-home-assistant.rsc'
-```
-
-To roll back only the Home Assistant access under Safe Mode:
-
-```routeros
-/ip/firewall/filter/remove [find where comment="ops:home-assistant:http"]
-/ip/firewall/address-list/remove [find where comment~"^ops:home-assistant:"]
-```
+- [Configuration management and Safe Mode](https://help.mikrotik.com/docs/spaces/ROS/pages/328155/Configuration+Management)
+- [Backups](https://help.mikrotik.com/docs/spaces/ROS/pages/40992852/Backup)
