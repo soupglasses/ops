@@ -99,10 +99,9 @@ outage behavior in the provider's disposable CI fixtures.
 
 The former Hermes monitor was deleted manually at the owner's request. It is
 absent from the desired page configuration; the Hermes application was not stopped.
-Auth and Minecraft remain the managed public checks. The Kuma metrics key cannot
-manage configuration: the normal login is encrypted in the new local SOPS Secret.
-Never decrypt existing SOPS files to recover it; use the independently held login
-or have the owner provision a new assigned credential.
+The Kuma metrics key cannot manage configuration: the normal login is encrypted in
+the new local SOPS Secret. Never decrypt existing SOPS files to recover it; use the
+independently held login or have the owner provision a new assigned credential.
 
 The Cilium host-policy ownership handoff remains tracked in ops issue #30. Its live
 policy is enforced while Flux adoption is suspended; this automation role does not

@@ -23,10 +23,21 @@ xr = read_yaml(root / "kubernetes/apps/monitoring/uptime-kuma/app/publicstatuspa
 xr["metadata"].update(namespace="monitoring", uid="synthetic-status-page")
 function = next(item for item in read_yaml(root / "kubernetes/apps/identity/ldap-provider/app/function.yaml")
                 if item["kind"] == "Function")
-refs = [ref for group in xr["spec"]["groups"] for ref in group["monitorRefs"]]
+refs = [ref for group in xr["spec"]["groups"] for ref in group.get("monitorRefs", [])]
+route = {"apiVersion": "gateway.networking.k8s.io/v1", "kind": "HTTPRoute",
+         "metadata": {"name": "app", "namespace": "default",
+                      "labels": {"uptimekuma.ops.finnes.dev/monitor": "true"}},
+         "spec": {"parentRefs": [xr["spec"]["groups"][0]["gatewayRef"]], "hostnames": ["app.example.test"]}}
 
 
-def monitors(ids=(101, 202)):
+def observed(resource, identifier, synced="True"):
+    resource = copy.deepcopy(resource)
+    resource["status"] = {"atProvider": {"id": str(identifier)}, "conditions": [
+        {"type": "Ready", "status": "True"}, {"type": "Synced", "status": synced}]}
+    return resource
+
+
+def monitors(ids=(101,)):
     return [{"apiVersion": "uptimekuma.finnes.dev/v1alpha1", "kind": ref["kind"],
              "metadata": {"name": ref["name"], "namespace": "monitoring"},
              "spec": {"providerConfigRef": {"kind": "ProviderConfig", "name": "default"}},
@@ -66,7 +77,12 @@ with tempfile.TemporaryDirectory(prefix="status-page-composition-") as directory
 
     missing = render([])
     assert ready(missing) == "False" and len(missing) == 1
-    initial = render(monitors())
+    unmonitored = render(monitors() + [route])
+    assert ready(unmonitored) == "False"
+    assert not any(item["kind"] == "StatusPage" for item in unmonitored)
+    route_monitor = get(unmonitored, "HTTPMonitor")
+    assert route_monitor["spec"]["forProvider"]["url"] == "https://app.example.test/"
+    initial = render(monitors() + [route], [observed(route_monitor, 202)])
     page = get(initial, "StatusPage")
     assert ready(initial) == "False"
     assert [m["id"] for m in page["spec"]["forProvider"]["publicGroupList"][0]["monitorList"]] == [101, 202]
@@ -76,8 +92,8 @@ with tempfile.TemporaryDirectory(prefix="status-page-composition-") as directory
                       "conditions": [{"type": kind, "status": "True"} for kind in ("Ready", "Synced")]}
     page["status"]["atProvider"]["id"] = "303"
     page["status"]["atProvider"]["publicGroupList"][0]["id"] = 901
-    assert ready(render(monitors(), [page])) == "True"
-    recovered = render(monitors((103, 204)), [page])
+    assert ready(render(monitors() + [route], [page, observed(route_monitor, 202)])) == "True"
+    recovered = render(monitors((103,)) + [route], [page, observed(route_monitor, 204)])
     assert [m["id"] for m in get(recovered, "StatusPage")["spec"]["forProvider"]["publicGroupList"][0]["monitorList"]] == [103, 204]
     assert ready(recovered) == "False"
     cases = [[], monitors()]
@@ -86,8 +102,12 @@ with tempfile.TemporaryDirectory(prefix="status-page-composition-") as directory
     wrong_namespace[0]["metadata"]["namespace"] = "elsewhere"
     wrong_backend = monitors()
     wrong_backend[0]["spec"]["providerConfigRef"]["name"] = "another-server"
-    for required in cases + [wrong_namespace, wrong_backend]:
-        pending = render(required, [page])
+    pending_cases = [(required + [route], observed(route_monitor, 202))
+                     for required in cases + [wrong_namespace, wrong_backend]]
+    pending_cases.append((monitors() + [route], observed(route_monitor, 202, synced="False")))
+    for required, route_state in pending_cases:
+        pending = render(required, [page, route_state])
         assert ready(pending) == "False"
         assert get(pending, "StatusPage")["spec"] == page["spec"]
-    print("Page composition resolves live IDs, follows recreated monitors and retains the page while references are unavailable.")
+    print("Page composition resolves live IDs, monitors labelled routes, follows recreated monitors and "
+          "retains the page while references are unavailable.")

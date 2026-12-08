@@ -6,5 +6,4 @@ resources:
   - ./providerconfig.yaml
   - ./secret.sops.yaml
   - ./gamemonitor.yaml
-  - ./httpmonitor.yaml
   - ./publicstatuspage.yaml

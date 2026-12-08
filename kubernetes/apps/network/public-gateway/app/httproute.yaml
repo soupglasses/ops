@@ -28,6 +28,8 @@ apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
   name: canaille
+  labels:
+    uptimekuma.ops.finnes.dev/monitor: "true"
   namespace: identity
 spec:
   parentRefs:
@@ -59,6 +61,8 @@ apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
   name: grafana
+  labels:
+    uptimekuma.ops.finnes.dev/monitor: "true"
   namespace: monitoring
 spec:
   parentRefs:
