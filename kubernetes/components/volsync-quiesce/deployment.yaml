@@ -21,7 +21,7 @@ spec:
       serviceAccountName: ${APP}-volsync-quiesce
       containers:
         - name: watcher
-          image: docker.io/bitnami/kubectl:latest@sha256:ae71f848f057a71029d092e98548cabf7cd17b11da0adad0a8f4145a9c87c830
+          image: docker.io/bitnami/kubectl:latest@sha256:dcd171e373cc4d94003388f7f63aa95a67ec17aef68cdb65f122ee324d72da3f
           env:
             - name: NS
               valueFrom:
