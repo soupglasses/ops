@@ -306,5 +306,97 @@
     state: started
     daemon_reload: true
 
+- name: Install the Livepatch-aware reboot check
+  ansible.builtin.copy:
+    dest: /usr/local/sbin/livepatch-aware-reboot
+    owner: root
+    group: root
+    mode: "0755"
+    content: |
+      #!/bin/sh
+      # SPDX-FileCopyrightText: 2026 Sofie Finnes <sofie+git@finnes.dev>
+      #
+      # SPDX-License-Identifier: 0BSD
+      set -eu
+
+      reboot_state=$(/usr/bin/pro system reboot-required)
+
+      case "$reboot_state" in
+          no)
+              exit 0
+              ;;
+          yes-kernel-livepatches-applied)
+              /usr/bin/logger -t livepatch-aware-reboot \
+                  "Reboot deferred: required kernel fixes are covered by Livepatch"
+              exit 0
+              ;;
+          yes)
+              if /usr/bin/who | /usr/bin/grep -q .; then
+                  /usr/bin/logger -t livepatch-aware-reboot \
+                      "Reboot deferred: an interactive user is logged in"
+                  exit 0
+              fi
+
+              /usr/bin/logger -t livepatch-aware-reboot \
+                  "Rebooting: updates require a reboot and are not covered by Livepatch"
+              /usr/bin/systemctl reboot
+              ;;
+          *)
+              /usr/bin/logger -p daemon.err -t livepatch-aware-reboot \
+                  "Reboot deferred: unknown Ubuntu Pro reboot state: $reboot_state"
+              exit 1
+              ;;
+      esac
+
+- name: Install the Livepatch-aware reboot service
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/ansible-livepatch-aware-reboot.service
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      # SPDX-FileCopyrightText: 2026 Sofie Finnes <sofie+git@finnes.dev>
+      #
+      # SPDX-License-Identifier: 0BSD
+
+      [Unit]
+      Description=Reboot for updates not covered by Ubuntu Livepatch
+      Documentation=https://documentation.ubuntu.com/pro-client/en/latest/references/commands/
+
+      [Service]
+      Type=oneshot
+      ExecStart=/usr/local/sbin/livepatch-aware-reboot
+
+- name: Install the nightly Livepatch-aware reboot timer
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/ansible-livepatch-aware-reboot.timer
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      # SPDX-FileCopyrightText: 2026 Sofie Finnes <sofie+git@finnes.dev>
+      #
+      # SPDX-License-Identifier: 0BSD
+
+      [Unit]
+      Description=Check whether updates require a non-Livepatch reboot
+
+      # Not persistent: a missed night waits for the next one instead of rebooting during the day.
+      [Timer]
+      OnCalendar=*-*-* 04:00
+      RandomizedDelaySec=10m
+
+      [Install]
+      WantedBy=timers.target
+  register: os_hardening_reboot_timer
+
+- name: Enable the nightly Livepatch-aware reboot check
+  ansible.builtin.systemd_service:
+    name: ansible-livepatch-aware-reboot.timer
+    enabled: true
+    state: started
+    daemon_reload: true
+  when: not (ansible_check_mode and os_hardening_reboot_timer is changed)
+
 - name: Apply the kernel and audit baseline before RKE2 starts
   ansible.builtin.meta: flush_handlers
