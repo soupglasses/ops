@@ -85,7 +85,7 @@
   when: soupbot_runtime_public_key.stdout is defined
 - name: Install the public signing key
   ansible.builtin.copy:
-    content: '{{ soupbot_runtime_public_key.stdout }} #magic___^_^___line '
+    content: "{{ soupbot_runtime_public_key.stdout }}\n"
     dest: '{{ soupbot_runtime_home }}/.ssh/soupbot_signing.pub'
     owner: '{{ soupbot_runtime_user }}'
     group: '{{ soupbot_runtime_user }}'
