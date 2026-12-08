@@ -54,6 +54,8 @@
     - path: /var/lib/rancher/rke2/agent/etc/kubelet.conf.d
       mode: "0700"
 
+# RKE2's static control plane pods have no spec.priority, so kubelet sees them as priority 0. Workloads
+# get a negative default PriorityClass and stop in the first group; the control plane stops last.
 - name: Configure kubelet graceful node shutdown
   ansible.builtin.copy:
     dest: /var/lib/rancher/rke2/agent/etc/kubelet.conf.d/50-ansible-graceful-shutdown.conf
@@ -63,8 +65,11 @@
     content: |
       apiVersion: kubelet.config.k8s.io/v1beta1
       kind: KubeletConfiguration
-      shutdownGracePeriod: {{ rke2_shutdown_grace_period }}
-      shutdownGracePeriodCriticalPods: 1m
+      shutdownGracePeriodByPodPriority:
+        - priority: -2147483648
+          shutdownGracePeriodSeconds: {{ rke2_shutdown_grace_period_workloads }}
+        - priority: 0
+          shutdownGracePeriodSeconds: {{ rke2_shutdown_grace_period_system }}
   notify: Restart RKE2
 
 - name: Create the logind drop-in directory
@@ -85,7 +90,7 @@
     mode: "0644"
     content: |
       [Login]
-      InhibitDelayMaxSec={{ rke2_shutdown_grace_period }}
+      InhibitDelayMaxSec={{ rke2_shutdown_grace_period_workloads + rke2_shutdown_grace_period_system }}
   notify:
     - Restart logind
     - Restart RKE2

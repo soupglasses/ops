@@ -11,3 +11,4 @@ components:
 resources:
   - ./csi-driver-nfs/kustomize.yaml
   - ./nvidia-device-plugin/kustomize.yaml
+  - ./priority-classes/kustomize.yaml

@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2026 Sofie Finnes <sofie+git@finnes.dev>
+# SPDX-License-Identifier: MIT
+
+# yaml-language-server: $schema=https://raw.githubusercontent.com/yannh/kubernetes-json-schema/master/v1.37.3-standalone-strict/priorityclass-scheduling-v1.json
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: workload
+value: -1000
+globalDefault: true
+description: >-
+  Default for pods without a priority class. Kubelet's graceful node shutdown stops these before RKE2's
+  static control plane pods, which have no priority value and count as 0.
