@@ -152,6 +152,7 @@ spec:
       enabled: false
     grafana:
       enabled: true
+      # Stock Grafana plus Canaille profile-picture support in Generic OAuth.
       image:
         registry: ghcr.io
         repository: soupglasses/grafana

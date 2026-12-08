@@ -5,36 +5,27 @@ SPDX-License-Identifier: MIT
 
 # Jellyfin
 
-`app/` contains the deployment, storage, networking and configuration.
-Edit the manifests in `app/` for server settings, libraries and LDAP plugin settings.
-`app/serviceaccount.yaml` and `app/groupofnames.yaml` declare namespace-local
-`ops.finnes.dev` ServiceAccount and access groups.
-Crossplane generates the bind password and supplies it to the LDAP plugin only
-after LDAP confirms it. Change the ServiceAccount's `rotationID` to rotate it;
-the Jellyfin recovery administrator still uses its encrypted Secret. Manage human
-membership and ownership in Canaille.
+Jellyfin is served at `https://jellyfin.home.finnes.dev` through the
+[private Gateway](../../network/private-gateway/README.md). Its server settings,
+libraries, plugins and LDAP sign-in are declared in `app/` and applied by the
+[Jellyfin provider](../../crossplane-system/crossplane/providers/jellyfin). Change them
+in the manifests, not in the web UI.
 
-One Flux Kustomization installs the app after its infrastructure dependencies and
-checks the Deployment. Crossplane independently reconciles the inline settings;
-connection failures while Jellyfin starts are retried by its controller.
+## Sign-in
 
-The provider installation and reusable plugin settings API live with the
-[Crossplane platform](../../crossplane-system/crossplane/providers/jellyfin).
+Members of `media.jellyfin.user` may sign in with their directory account, and members of
+`media.jellyfin.admin` are administrators; manage both in Canaille. Crossplane generates
+the LDAP bind password. Change the ServiceAccount's `rotationID` to rotate it. The
+recovery administrator in the encrypted Secret works without LDAP.
 
 ## Plugins
 
-`app/plugin.yaml` pins each plugin to a version from Jellyfin's repository, which
-`app/pluginrepository.yaml` registers on the server. The provider installs it, uninstalls other versions and restarts Jellyfin to load it.
-`app/scheduledtask.yaml` removes the triggers of Jellyfin's *Update Plugins* task,
-so only these resources change plugin versions. A plugin that calls an external API
-on a port other than 80 or 443 needs an egress rule in `app/ciliumnetworkpolicy.yaml`.
+`app/plugin.yaml` pins each plugin's version. The provider installs it and restarts
+Jellyfin, and Jellyfin's own plugin updates are disabled. A plugin that calls an external
+API on a port other than 80 or 443 needs an egress rule in `app/ciliumnetworkpolicy.yaml`.
 
-## Storage
+## Data
 
-The deployment runs the official image with application data in `/config/server`
-on the `jellyfin` PVC; `/cache` is disposable. Media is a separate read-write NFS
-volume holding the library and its sidecar metadata. Neither volume is backed up,
-because rebuilding them costs less than storing them off-site: a new configuration
-PVC starts an empty installation that Crossplane configures again, and media
-recovery depends on surviving NAS storage. Removing the retired backup history is
-tracked in [#148](https://github.com/soupglasses/ops/issues/148).
+Neither the configuration volume nor the media is backed up. A new configuration volume
+starts an empty server that the provider configures again. The media survives only with
+the [NAS pool](../../../../docs/media-storage.md).

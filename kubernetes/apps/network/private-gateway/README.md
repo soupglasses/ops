@@ -4,75 +4,47 @@ SPDX-FileCopyrightText: 2026 Sofie Finnes <sofie+git@finnes.dev>
 SPDX-License-Identifier: MIT
 -->
 
-# Private HTTPS Gateway
+# Private Gateway
 
-Jellyfin uses `https://jellyfin.home.finnes.dev` at private IPv4 VIP
-`172.21.68.11`. Cilium advertises this /32 through the existing BGP sessions to
-RouterOS, alongside public service VIP `172.21.68.10`. The router must accept both
-exact prefixes. The private VIP has no WAN NAT mapping and its firewall permits
-only trusted LAN `172.21.69.0/24`, VPN `172.21.70.0/24`, and NAS
-`172.21.71.10/32` to TCP 443. Other traffic to the private VIP is denied.
+The private Gateway serves HTTPS on `172.21.68.11`, an IPv4-only address that is not
+reachable from the internet. Cilium advertises it to RouterOS over BGP next to the public
+address, `172.21.68.10`. Only the trusted LAN `172.21.69.0/24`, the VPN `172.21.70.0/24`
+and the NAS `172.21.71.10/32` may connect to TCP 443, both in the router firewall and in
+the Gateway Service's source ranges.
 
-BGP provides reachability; source restrictions and firewall rules enforce private
-access. The Gateway has its own EnvoyProxy settings, IPv4-only Service and HTTPS
-listener. Only
-routes from `media` and `default` can attach; PancakeSlicer uses the same Gateway at
-`https://pancake.home.finnes.dev`. Its Service repeats the trusted source ranges and
-allocates no NodePorts. Neither public Gateway address serves Jellyfin. The shared
-[proxy egress policy](../envoy-gateway/README.md#policy) permits Jellyfin's backend
-port, while route attachment and frontend restrictions determine which listener and
-clients can reach it.
+Routes from `media` and `default` may attach, such as Jellyfin and PancakeSlicer. Add an
+endpoint as described in [Envoy Gateway](../envoy-gateway/README.md#adding-an-endpoint).
 
-ExternalDNS publishes a DNS-only A record containing the private address, which it
-reads from the Gateway's status, so routes need no target annotation. DNS01
-certificate issuance needs no public listener. Publishing a private A record
-reveals the address, but does not make it publicly routable. Keep Cloudflare
-proxying disabled and never inherit the public Gateway's WAN target annotation.
-Jellyfin owns its HTTPRoute under `../../media/jellyfin/app/httproute.yaml`.
+ExternalDNS publishes each hostname as a DNS-only A record with the private address, taken
+from the Gateway's status. There is no AAAA record.
 
-## Deployment and recovery
+> [!WARNING]
+> Keep Cloudflare proxying disabled for these hostnames, and never copy the public
+> Gateway's WAN target annotation onto a private route.
 
-Before allocating the VIP, verify it is absent from router address reservations,
-existing Service assignments and BGP routes. Configure the router's exact-prefix
-acceptance and private firewall rules before deploying the Service. Preserve the
-public VIP's route, NAT and firewall rules. See
-[RouterOS operations](../../../../docs/routeros-bgp-config.md).
+## Router
 
-Flux reconciles the dedicated IP pool, Gateway, certificate and application route.
-The pool requires both the private-exposure and BGP labels. Existing BGP
-advertisement rules select the generated Service through its BGP label. No additional announcement mechanism is required.
-
-The existing RKE2 Cilium BGP configuration is reused. Flux rebuilds the Gateway,
-and cert-manager reissues TLS using the independently recoverable DNS credentials.
-Router routing and firewall configuration must remain recoverable independently
-of the cluster.
+The router must accept the exact `/32` prefix from Cilium and restrict TCP 443 to the
+trusted sources, with no WAN NAT mapping to the private address. Configure this before
+the Gateway's Service exists, and keep it recoverable without the cluster; see [RouterOS operations](../../../../docs/routeros-bgp-config.md).
 
 ## Verification
+
+Run the checks after Cilium or router maintenance:
 
 ```sh
 task ansible:gateway:test
 task ansible:gateway:verify
 ```
 
-The read-only live check validates the generated Service's source ranges,
-IPv4-only address, disabled NodePorts, BGP class and selection label, the Gateway's
-published address, exclusive
-route attachment, BGP advertisements, trusted TLS and Jellyfin health. It requires
-both public IPv4 and IPv6 Gateway addresses to reject Jellyfin's hostname. Run it
-after Cilium or router maintenance as well as initial deployment. A healthy
-Gateway condition alone does not prove connectivity.
+The live check runs from the NAS and covers the Service, BGP advertisement, route
+attachment, TLS and Jellyfin health, and that neither public address serves Jellyfin. It
+cannot prove that outside sources are denied. Check that by hand: from an untrusted network,
+TCP 443 on the private address must be refused, and the router's drop counters should
+rise.
 
-From a trusted LAN or VPN client, test the URL with ordinary certificate
-validation. From an untrusted network, verify TCP 443 on the private VIP is denied;
-do not infer this from DNS or BGP alone. Verify router drop counters and that no
-WAN NAT mapping targets the private VIP. Also check public `auth.finnes.dev` and
-`grafana.finnes.dev` over both address families. Jellyfin must have no AAAA record.
-The Ansible check runs from NAS and does not establish external source denial by
-itself.
-
-If reachability fails, inspect the Cilium advertised routes and RouterOS received
-route, exact-prefix filter and firewall counters. Revert faulty settings through
-Git and retain router rollback access during changes.
+If reachability fails, compare the routes Cilium advertises with what RouterOS received,
+its prefix filter and its firewall counters.
 
 References: [Cilium BGP advertisements](https://docs.cilium.io/en/stable/network/bgp-control-plane/bgp-control-plane-configuration/#bgp-advertisements),
 [Envoy Gateway Kubernetes service settings](https://gateway.envoyproxy.io/docs/api/extension_types/#kubernetesservicespec).

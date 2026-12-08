@@ -9,33 +9,24 @@ SPDX-License-Identifier: MIT
 [PancakeSlicer](https://github.com/ZimengXiong/PancakeSlicer) slices models in the
 browser and sends prints to the Bambu Lab A1 mini. It is served at
 `https://pancake.home.finnes.dev` through the
-[private Gateway](../../network/private-gateway/README.md), so only the trusted
-LAN and VPN can reach it.
+[private Gateway](../../network/private-gateway/README.md).
 
-## Sign-in
+PancakeSlicer has no accounts of its own, so it listens on loopback and the
+[oauth2-proxy](../../../components/oauth2-proxy/README.md) sidecar is the only way in.
+Members of `pancakeslicer.user` may sign in; manage that membership in Canaille.
 
-PancakeSlicer has no user accounts and serves every read request, including the camera
-stream, without authentication. It therefore listens on loopback only, and the sidecar
-from the [oauth2-proxy component](../../../components/oauth2-proxy/README.md) is the
-pod's single entry point. The proxy signs users in through
-Canaille with the `default.pancakeslicer` client. Canaille admits only members of
-`pancakeslicer.user`; manage that membership in Canaille. The health endpoint
-is the one path the proxy serves without a session, for the kubelet probes.
+## Setup
 
-## Printer
+Put the printer in LAN Only mode with Developer Mode enabled. Then add it in PancakeSlicer
+with host `bambulab-a1-mini.home.arpa`, its serial number and its access code. Discovery
+does not work from the pod network.
 
-The printer must be in LAN Only mode with Developer Mode enabled, or it refuses print
-and control commands. Add it in the PancakeSlicer interface with host
-`bambulab-a1-mini.home.arpa`, its serial number and its access code. Discovery cannot
-find it from the pod network. PancakeSlicer stores the access code on its data volume;
-it is not kept in Git.
-
-The pod reaches the printer by that DNS name only. The name, the egress policy and the
-[router rule](../../../../docs/routeros-bgp-config.md#printer-access) all follow the
-printer's static DHCP lease.
+> [!NOTE]
+> The printer's DNS name, the egress policy and the
+> [router rule](../../../../docs/routeros-bgp-config.md#printer-access) all follow its
+> static DHCP lease.
 
 ## Data
 
-The data volume holds projects, profiles and the printer connection. It is
-deliberately not backed up: after a rebuild, add the printer again and re-import any
-profiles.
+The data volume holds projects, profiles and the printer connection, including its access
+code. It is not backed up: after a rebuild, add the printer again and re-import profiles.

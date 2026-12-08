@@ -6,49 +6,34 @@ SPDX-License-Identifier: 0BSD
 
 # VictoriaLogs
 
-VictoriaLogs stores one year of Kubernetes container and node journal logs on a 200 GiB
-HDD-backed ZFS PVC. Background merges compact indexed data automatically. Compression
-reduces storage use, but does not remove repeated source events. Free-space alerts and
-a 5 GB ingestion reserve protect the volume from filling completely.
+VictoriaLogs stores the cluster's container logs and the node's systemd journal. Vector
+collects them on the node, parses them and ships them here. VictoriaLogs has no
+authentication, so its API is only reachable from the monitoring and log-collection
+namespaces.
 
-Vector runs once per node. It reads only `/var/log`, `/run/log/journal`, and the host machine ID required
-by `journalctl`, which cover CRI container logs and persistent or volatile systemd journals used by RKE2.
-Its writable host path contains only delivery checkpoints and a 512 MiB disk buffer. Vector needs UID 0
-to read root-owned journal files,
-drops all capabilities, uses the runtime-default seccomp profile, and has a read-only root filesystem.
-The VictoriaLogs API is not exposed outside the cluster and a NetworkPolicy limits it to the monitoring
-and log-collection namespaces because VictoriaLogs does not implement authorization itself.
+Grafana reads it through the `VictoriaLogs` datasource, which needs the
+`victoriametrics-logs-datasource` plugin installed in the Grafana deployment.
 
-Grafana discovers the provisioned `VictoriaLogs` datasource and bundled dashboards by label. The
-Grafana deployment must install the signed `victoriametrics-logs-datasource` plugin before startup.
+## Data
 
-## Recovery contract
-
-VictoriaLogs intentionally has no backups. Its existing log data remains on the PVC,
-but a clean rebuild creates an empty volume and starts collecting new logs. Logs lost
-with the node or storage are accepted as disposable operational history.
-
-The Vector checkpoint host path is also not backed up. After node loss, Vector resumes
-from available journal and CRI files; entries already rotated off the node are lost.
+Logs are not backed up. A clean rebuild starts with an empty volume, and Vector resumes
+from the journal and container log files still on the node.
 
 ## Searchable fields
 
-Vector parses JSON, Kubernetes klog, logfmt, and timestamped console logs before
-shipping them. Jellyfin, Minecraft and OpenLDAP connection statistics use parsers scoped to
-their app labels. Kubernetes labels remain unchanged. Unrecognized text is retained.
-The container timestamp remains the event time, including for formats without a date.
+Vector parses JSON, klog, logfmt and timestamped console lines, with app-specific parsers
+for Jellyfin, Minecraft and OpenLDAP. Unrecognized text is kept as it is. Parser changes
+apply to new entries only.
 
-`level` is normalized to `critical`, `error`, `warning`, `info`, `debug`, `trace`, or
-`unknown`. Explicit `log.level` wins over a top-level JSON `level` or `severity`.
-Journal entries use `PRIORITY`. When no recognized severity exists, a message starting
-with the standalone word `WARN` or `WARNING` is classified as warning regardless of
-capitalization. Words embedded elsewhere in the message do not affect severity. OpenLDAP connection statistics are informational,
-and their LDAP result code remains separately searchable as `log.fields.err`.
-Other slapd messages without severity remain unknown. Ingress access logs use HTTP
-status: 5xx is error, 4xx is warning, and other responses are info unless an explicit
-severity is supplied. Their display message combines method, host, path, and status.
-Structured events without a message retain their original text as a fallback. Blank
-container log lines are discarded.
+`level` is one of `critical`, `error`, `warning`, `info`, `debug`, `trace` or `unknown`.
+Journal entries take it from `PRIORITY`. Other entries take it from an explicit `log.level`,
+then a JSON `level` or `severity`, then a leading `WARN` or `WARNING` in the message. Gateway
+access logs without an explicit severity take it from the HTTP status: 5xx is `error`, 4xx is
+`warning`, anything else `info`.
+
+Parsed application fields live under `log`, such as `log.logger`, `log.thread` and logfmt
+keys like `log.module`. OpenLDAP connection statistics keep their result code in
+`log.fields.err`.
 
 ```logsql
 level:="error"
@@ -62,12 +47,5 @@ level:="error"
 "kubernetes.pod_labels.app.kubernetes.io/name":="openldap" "log.fields.err":* NOT "log.fields.err":="0"
 ```
 
-Parsed application fields live under `log`, including `log.logger`, `log.thread`,
-and logfmt keys such as `log.module`. Grafana uses the stored `level` for severity.
-Jellyfin console lines expose their message, logger, thread and time under `log`;
-Serilog severity abbreviations are normalized to the same levels.
-Older entries retain their original schema. Parser changes do not replay stored logs.
-
-Parser fixtures are native Vector tests alongside the collector configuration. Run
-`vector test` against its rendered configuration when changing formats. Built-in
-parsers follow the [Vector VRL reference](https://vector.dev/docs/reference/vrl/functions/).
+Parser fixtures are Vector tests next to the collector configuration. Run `vector test`
+against the rendered configuration when changing a parser.
