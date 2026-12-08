@@ -47,3 +47,19 @@
       tags: [rke2-uninstall]
       ansible.builtin.command: /usr/local/bin/rke2-uninstall.sh
       changed_when: true
+
+    - name: Remove kubelet's logind shutdown delay
+      tags: [rke2-uninstall]
+      ansible.builtin.file:
+        path: "/etc/systemd/logind.conf.d/{{ item }}"
+        state: absent
+      loop:
+        - 99-kubelet.conf
+        - zz-ansible-kubelet-shutdown.conf
+      notify: Restart logind
+
+  handlers:
+    - name: Restart logind
+      ansible.builtin.systemd_service:
+        name: systemd-logind
+        state: restarted
