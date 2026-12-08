@@ -8,37 +8,36 @@ SPDX-License-Identifier: MIT
 
 Canaille sign-in for an application that has no login of its own. The component adds an
 [oauth2-proxy](https://oauth2-proxy.github.io/oauth2-proxy/) sidecar on port 4180 to the
-application's Deployments, registers the client with Canaille and declares the group whose
-members may sign in. Manage that membership in Canaille.
+application's Deployments, registers a client in Canaille and declares the group that may
+sign in. Manage that group's members in Canaille.
 
-## Consuming app contract
+## Using the component
 
-Set these in the app's `kustomize.yaml` `postBuild.substitute`:
+Set these in the app's `kustomize.yaml` under `postBuild.substitute`:
 
 | Var | Default | Notes |
 |---|---|---|
 | `APP` | required | Names the client resource and the Secret `${APP}-oauth2-proxy`. |
 | `OAUTH2_PROXY_CLIENT_ID` | required | `<namespace>.<app>`. |
-| `OAUTH2_PROXY_USER_GROUP` | required | The group whose members may sign in: `<app>.user` in `default`, otherwise `<namespace>.<app>.user`. |
-| `OAUTH2_PROXY_SUBDOMAIN` | required | The hostname the application is served at, without the cluster domain. |
-| `OAUTH2_PROXY_UPSTREAM` | required | Where the sidecar forwards signed-in requests, such as `http://127.0.0.1:8080`. |
-| `OAUTH2_PROXY_DISPLAY_NAME` | `${APP}` | The name Canaille shows on its consent page. |
+| `OAUTH2_PROXY_USER_GROUP` | required | Who may sign in: `<app>.user` in `default`, otherwise `<namespace>.<app>.user`. |
+| `OAUTH2_PROXY_SUBDOMAIN` | required | The app's hostname, without the cluster domain. |
+| `OAUTH2_PROXY_UPSTREAM` | required | Where signed-in requests go, such as `http://127.0.0.1:8080`. |
+| `OAUTH2_PROXY_DISPLAY_NAME` | `${APP}` | The name on Canaille's consent page. |
 
-The application also provides:
+The application brings the rest:
 
-- A Secret `${APP}-oauth2-proxy` with the keys `client-secret` and `cookie-secret`.
-  The cookie secret is 16, 24 or 32 bytes long.
+- A Secret `${APP}-oauth2-proxy` with `client-secret` and `cookie-secret`. The cookie
+  secret is 16, 24 or 32 bytes long.
 - A namespace labelled `ops.finnes.dev/backend: directory`, and a dependency on
   `identity/ldap-system-users`.
-- A Service, HTTPRoute and network policy that expose port 4180 in place of the
-  application's own port. The policy also allows egress to the public Gateway's proxy
-  pods on TCP 10443, which serve `auth.${DOMAIN}` for sign-in.
-- An application that listens on loopback only, so the sidecar is the single way in.
+- A Service, HTTPRoute and network policy that expose port 4180 instead of the app's own
+  port. The policy also needs egress to the public Gateway's proxy pods on TCP 10443,
+  since they serve `auth.${DOMAIN}` for sign-in.
+- The app itself listening on loopback only, so the sidecar is the only way in.
 
-Settings that only one application needs go in that application's Deployment, as
-`OAUTH2_PROXY_*` environment variables on an `oauth2-proxy` init container entry. The
-component merges them into the sidecar. A health endpoint the kubelet must reach
-without a session is one example:
+For a setting only one app needs, add an `OAUTH2_PROXY_*` variable to an `oauth2-proxy`
+entry under the Deployment's `initContainers`. The component merges it into the sidecar.
+A health endpoint the kubelet has to reach without a session is the usual case:
 
 ```yaml
 initContainers:
