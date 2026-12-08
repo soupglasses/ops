@@ -2,6 +2,12 @@
 #
 # SPDX-License-Identifier: 0BSD
 
+- name: Restart logind
+  ansible.builtin.systemd_service:
+    name: systemd-logind
+    state: restarted
+  listen: Restart logind
+
 - name: Restart RKE2
   ansible.builtin.systemd_service:
     name: rke2-server

@@ -30,6 +30,8 @@ nvidia_driver_series: 595-server-open
 # Renovate updates this release and its Linux amd64 archive checksum together.
 rke2_version: v1.37.3+rke2r1
 rke2_tarball_sha256: 500f3c7721f56b9a7765de6936995138e230022b94dee3b52fd2bec5eaa4eb51
+# CloudNativePG's smart shutdown falls back to fast after 180 seconds.
+rke2_shutdown_grace_period: 5m
 rke2_cluster_cidrs:
   - 10.42.0.0/16
   - fd94:a259:ebb8:4200::/56

@@ -53,7 +53,6 @@
     - path: /var/lib/rancher/rke2/agent/etc/kubelet.conf.d
       mode: "0700"
 
-# Host reboots stop pods gracefully; CloudNativePG's smart shutdown falls back to fast after 180 seconds.
 - name: Configure kubelet graceful node shutdown
   ansible.builtin.copy:
     dest: /var/lib/rancher/rke2/agent/etc/kubelet.conf.d/50-ansible-graceful-shutdown.conf
@@ -63,9 +62,32 @@
     content: |
       apiVersion: kubelet.config.k8s.io/v1beta1
       kind: KubeletConfiguration
-      shutdownGracePeriod: 5m
+      shutdownGracePeriod: {{ rke2_shutdown_grace_period }}
       shutdownGracePeriodCriticalPods: 1m
   notify: Restart RKE2
+
+- name: Create the logind drop-in directory
+  ansible.builtin.file:
+    path: /etc/systemd/logind.conf.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+# Kubelet's shutdown manager starts only when logind already allows the whole grace period, and logind
+# reads this setting only at startup. The name sorts after unattended-upgrades' 30-second drop-in.
+- name: Let kubelet delay host shutdown for its grace period
+  ansible.builtin.copy:
+    dest: /etc/systemd/logind.conf.d/zz-ansible-kubelet-shutdown.conf
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      [Login]
+      InhibitDelayMaxSec={{ rke2_shutdown_grace_period }}
+  notify:
+    - Restart logind
+    - Restart RKE2
 
 - name: Remove any legacy rendered BGP authentication manifest
   ansible.builtin.file:
