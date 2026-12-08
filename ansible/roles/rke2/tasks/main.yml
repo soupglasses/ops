@@ -50,6 +50,22 @@
       mode: "0750"
     - path: /var/lib/rancher/rke2/server/manifests
       mode: "0750"
+    - path: /var/lib/rancher/rke2/agent/etc/kubelet.conf.d
+      mode: "0700"
+
+# Host reboots stop pods gracefully; CloudNativePG's smart shutdown falls back to fast after 180 seconds.
+- name: Configure kubelet graceful node shutdown
+  ansible.builtin.copy:
+    dest: /var/lib/rancher/rke2/agent/etc/kubelet.conf.d/50-ansible-graceful-shutdown.conf
+    owner: root
+    group: root
+    mode: "0600"
+    content: |
+      apiVersion: kubelet.config.k8s.io/v1beta1
+      kind: KubeletConfiguration
+      shutdownGracePeriod: 5m
+      shutdownGracePeriodCriticalPods: 1m
+  notify: Restart RKE2
 
 - name: Remove any legacy rendered BGP authentication manifest
   ansible.builtin.file:

@@ -10,10 +10,6 @@ disable:
 secrets-encryption: true
 protect-kernel-defaults: true
 write-kubeconfig-mode: "0640"
-# Host reboots stop pods gracefully; CloudNativePG's smart shutdown falls back to fast after 180 seconds.
-kubelet-arg:
-  - shutdown-grace-period=5m
-  - shutdown-grace-period-critical-pods=1m
 node-name: nas
 node-ip:
   - {{ network_ipv4_address.split('/')[0] }}
