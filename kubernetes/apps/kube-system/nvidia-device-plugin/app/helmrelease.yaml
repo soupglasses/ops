@@ -30,3 +30,14 @@ spec:
     affinity: null
     nodeSelector:
       kubernetes.io/hostname: nas
+    # Time-slicing lets several pods share the single GPU, with room for rolling updates.
+    config:
+      default: time-slicing
+      map:
+        time-slicing: |-
+          version: v1
+          sharing:
+            timeSlicing:
+              resources:
+                - name: nvidia.com/gpu
+                  replicas: 4
