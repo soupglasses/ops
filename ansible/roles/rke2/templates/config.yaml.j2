@@ -5,8 +5,13 @@
 profile: cis
 cni: cilium
 disable-kube-proxy: true
+# RKE2 otherwise deploys its default ingress controller:
+# https://docs.rke2.io/networking/networking_services#ingress-controller
+ingress-controller:
+  - none
 disable:
-  - rke2-ingress-nginx
+  # Flux owns the Gateway API CRDs; RKE2's chart would replace them on upgrade.
+  - rke2-gateway-api-crd
 secrets-encryption: true
 protect-kernel-defaults: true
 write-kubeconfig-mode: "0640"

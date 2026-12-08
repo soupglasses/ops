@@ -15,8 +15,8 @@ The home cluster is one Ubuntu 26.04 server. Maintenance and reboot cause downti
 | Flux | Applications, OpenEBS, VolSync, BGP advertisements and network policies |
 | RouterOS | VLANs, routing, BGP peers, perimeter firewall and WireGuard |
 
-RKE2's bundled ingress controller and Gateway API CRD chart are disabled by a
-drop-in from the `rke2` role, so Flux owns both.
+RKE2's bundled ingress controller and Gateway API CRD chart are disabled in the
+`rke2` role's server configuration, so Flux owns both.
 
 Do not install a second Cilium, CoreDNS or snapshot-controller release through Flux.
 RKE2 already installs Cilium through Helm. Keeping its bundled chart gives a single

@@ -185,14 +185,6 @@
   notify: Restart RKE2
   when: rke2_version != rke2_installed_release
 
-- name: Preserve Flux-managed ingress ownership
-  ansible.builtin.import_tasks: ingress.yml
-  notify: Restart RKE2
-
-- name: Disable etcd snapshots and uploads
-  ansible.builtin.import_tasks: snapshot-policy.yml
-  notify: Restart RKE2
-
 - name: Install the RKE2 server configuration
   ansible.builtin.template:
     src: config.yaml.j2
@@ -330,6 +322,3 @@
     enabled: true
     state: started
     daemon_reload: true
-
-- name: Retire obsolete etcd backup and restore infrastructure
-  ansible.builtin.import_tasks: retire-etcd-backups.yml
