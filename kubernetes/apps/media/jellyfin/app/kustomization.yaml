@@ -20,6 +20,7 @@ resources:
   - ./systemconfiguration.yaml
   - ./networkingconfiguration.yaml
   - ./brandingconfiguration.yaml
+  - ./encodingconfiguration.yaml
   - ./library.yaml
   - ./scheduledtask.yaml
   - ./pluginrepository.yaml
@@ -40,7 +41,7 @@ patches:
         value: media
   - target:
       group: jellyfin.finnes.dev
-      kind: SystemConfiguration|NetworkingConfiguration|BrandingConfiguration|Library|ScheduledTask|PluginRepository|Plugin
+      kind: SystemConfiguration|NetworkingConfiguration|BrandingConfiguration|EncodingConfiguration|Library|ScheduledTask|PluginRepository|Plugin
     patch: |-
       - op: add
         path: /spec/managementPolicies

@@ -25,6 +25,7 @@ spec:
     spec:
       automountServiceAccountToken: false
       terminationGracePeriodSeconds: 120
+      runtimeClassName: nvidia
       securityContext:
         runAsUser: 1000
         runAsGroup: 1000
@@ -77,6 +78,7 @@ spec:
               memory: 512Mi
             limits:
               memory: 4Gi
+              nvidia.com/gpu: 1
           volumeMounts:
             - name: config
               mountPath: /config

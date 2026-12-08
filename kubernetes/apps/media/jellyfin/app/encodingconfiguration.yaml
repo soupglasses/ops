@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 Sofie Finnes <sofie+git@finnes.dev>
+# SPDX-License-Identifier: MIT
+
+apiVersion: jellyfin.finnes.dev/v1alpha1
+kind: EncodingConfiguration
+metadata:
+  name: jellyfin
+  annotations:
+    crossplane.io/external-name: encoding
+spec:
+  forProvider:
+    hardwareAccelerationType: nvenc
+    enableHardwareEncoding: true
+    # The codecs the node's Turing GPU decodes in hardware.
+    hardwareDecodingCodecs: [h264, hevc, mpeg2video, vc1, vp8, vp9]
+    enableDecodingColorDepth10Hevc: true
+    enableDecodingColorDepth10Vp9: true
