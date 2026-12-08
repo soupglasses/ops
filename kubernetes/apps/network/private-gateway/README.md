@@ -73,3 +73,6 @@ itself.
 If reachability fails, inspect the Cilium advertised routes and RouterOS received
 route, exact-prefix filter and firewall counters. Revert faulty settings through
 Git and retain router rollback access during changes.
+
+References: [Cilium BGP advertisements](https://docs.cilium.io/en/stable/network/bgp-control-plane/bgp-control-plane-configuration/#bgp-advertisements),
+[Envoy Gateway Kubernetes service settings](https://gateway.envoyproxy.io/docs/api/extension_types/#kubernetesservicespec).

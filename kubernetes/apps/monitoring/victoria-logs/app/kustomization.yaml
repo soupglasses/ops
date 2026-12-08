@@ -13,8 +13,6 @@ resources:
   - ./persistentvolumeclaim.yaml
 
 configMapGenerator:
-  # The chart's dashboard with its three event-rate panels in e/s. Refresh it from
-  # the source in its .license file when upgrading the chart, keeping that unit.
   - name: vector-k8s-monitoring-dashboard
     files:
       - vector-k8s-monitoring-custom.json=vector-k8s-monitoring.json
