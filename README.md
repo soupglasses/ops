@@ -56,7 +56,7 @@ Kubernetes editor schema comments. The checks reject stale versions.
 
 | Task | Description |
 |---|---|
-| `ansible:deps` | Install pinned Ansible collections |
+| `ansible:deps` | Install pinned Ansible, ansible-lint and collections |
 | `ansible:test` | Run Ansible syntax and lint checks |
 | `rke2:bootstrap` | Bootstrap on a prepared host; confirm old volume deletion; running clusters are unchanged |
 | `rke2:uninstall NODE=nas` | Finish and hold backups, then run RKE2's supplied node uninstaller |
@@ -141,12 +141,7 @@ identity and kubeconfig through `.secure/` using an independent recovery copy:
 
 ```bash
 mise install
-cd ansible
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
-.venv/bin/ansible-galaxy collection install -r requirements.yml
-cd ..
-export PATH="$PWD/ansible/.venv/bin:$PATH"
+task ansible:deps
 ```
 
 Never treat the cluster as the only copy of its age identity, RKE2 token, restic

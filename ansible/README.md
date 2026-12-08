@@ -11,12 +11,11 @@ Flux owns applications and network policies. RouterOS is managed natively.
 
 ## Commands
 
-Run tasks from the repository root with the pinned Python environment on `PATH`:
+Run tasks from the repository root. mise creates the Python environment and puts it on
+`PATH`, and `ansible:deps` installs the pinned packages into it:
 
 ```bash
-python3 -m venv ansible/.venv
-ansible/.venv/bin/pip install -r ansible/requirements.txt
-export PATH="$PWD/ansible/.venv/bin:$PATH"
+mise install
 task ansible:deps
 task ansible:test
 ```

@@ -33,8 +33,6 @@ jobs:
           version: 2026.12.2
           install_args: python aqua:go-task/task
       - name: Install pinned Ansible and collections
-        run: |
-          python -m pip install -r ansible/requirements.txt
-          task ansible:deps
+        run: task ansible:deps
       - name: Validate playbooks without loading credentials
         run: task ansible:test
