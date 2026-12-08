@@ -16,8 +16,8 @@
     owner: root
     group: root
     mode: "0600"
-    # RKE2 1.36 otherwise installs Traefik when no ingress-nginx chart exists:
-    # https://github.com/rancher/rke2/blob/v1.36.4%2Brke2r1/pkg/bootstrap/bootstrap.go
+    # RKE2 otherwise deploys its default ingress controller:
+    # https://docs.rke2.io/networking/networking_services#ingress-controller
     content: |
       ingress-controller:
         - none
