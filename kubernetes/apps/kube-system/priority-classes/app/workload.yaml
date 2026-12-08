@@ -1,10 +1,8 @@
 # SPDX-FileCopyrightText: 2026 Sofie Finnes <sofie+git@finnes.dev>
 # SPDX-License-Identifier: MIT
 
-# Kubelet ignores priorityClassName on static pods: https://github.com/kubernetes/kubernetes/issues/113940
-# kubeadm writes an explicit priority (https://github.com/kubernetes/kubernetes/pull/114338); RKE2 does
-# not, and https://github.com/rancher/rke2/issues/3509 about its static pod priority closed unresolved.
-# Remove this class once RKE2's static pods carry spec.priority.
+# RKE2's static pods set priorityClassName without spec.priority, which is all kubelet reads for them:
+# https://github.com/rancher/rke2/issues/3509. Remove this class once they carry spec.priority.
 # yaml-language-server: $schema=https://raw.githubusercontent.com/yannh/kubernetes-json-schema/master/v1.37.3-standalone-strict/priorityclass-scheduling-v1.json
 apiVersion: scheduling.k8s.io/v1
 kind: PriorityClass
