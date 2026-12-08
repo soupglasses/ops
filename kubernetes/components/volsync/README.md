@@ -93,7 +93,8 @@ own can reuse the destination's old local image instead of the latest backup.
 task volsync:restore APP=minecraft VERIFY_COMMAND="$RECOVERY_CHECK"
 task volsync:restore-pick APP=minecraft VERIFY_COMMAND="$RECOVERY_CHECK"
 task volsync:restore-at APP=minecraft AT=<checkpoint-time> VERIFY_COMMAND="$RECOVERY_CHECK"
-# OpenLDAP uses APP=openldap-directory NS=identity WORKLOAD=deployment/openldap.
+# OpenLDAP needs WORKLOAD=deployment/openldap FLUX_KS=openldap in the environment,
+# with APP=openldap-directory NS=identity.
 ```
 
 The task:
