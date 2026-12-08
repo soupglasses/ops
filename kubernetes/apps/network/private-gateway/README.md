@@ -6,45 +6,59 @@ SPDX-License-Identifier: MIT
 
 # Private Gateway
 
-The private Gateway serves HTTPS on `172.21.68.11`, an IPv4-only address that is not
-reachable from the internet. Cilium advertises it to RouterOS over BGP next to the public
-address, `172.21.68.10`. Only the trusted LAN `172.21.69.0/24`, the VPN `172.21.70.0/24`
-and the NAS `172.21.71.10/32` may connect to TCP 443, both in the router firewall and in
-the Gateway Service's source ranges.
+The private Gateway serves HTTPS on `172.21.68.11`. It is IPv4 only and can't be reached
+from the internet. Cilium advertises it to RouterOS over BGP, next to the public address
+`172.21.68.10`.
 
-Routes from `media` and `default` may attach, such as Jellyfin and PancakeSlicer. Add an
-endpoint as described in [Envoy Gateway](../envoy-gateway/README.md#adding-an-endpoint).
+Only these sources may connect to TCP 443. Both the router firewall and the Gateway
+Service's source ranges enforce the list:
 
-ExternalDNS publishes each hostname as a DNS-only A record with the private address, taken
-from the Gateway's status. There is no AAAA record.
+- the trusted LAN, `172.21.69.0/24`
+- the VPN, `172.21.70.0/24`
+- the NAS, `172.21.71.10/32`
+
+Routes from `media` and `default` can attach, which covers Jellyfin and PancakeSlicer. To
+add one, follow [Adding an endpoint](../envoy-gateway/README.md#adding-an-endpoint).
+
+ExternalDNS publishes each hostname as a DNS-only A record pointing at the private address,
+which it reads from the Gateway's status. There is no AAAA record.
 
 > [!WARNING]
-> Keep Cloudflare proxying disabled for these hostnames, and never copy the public
-> Gateway's WAN target annotation onto a private route.
+> Keep Cloudflare proxying off for these hostnames. Never copy the public Gateway's WAN
+> target annotation onto a private route.
 
 ## Router
 
-The router must accept the exact `/32` prefix from Cilium and restrict TCP 443 to the
-trusted sources, with no WAN NAT mapping to the private address. Configure this before
-the Gateway's Service exists, and keep it recoverable without the cluster; see [RouterOS operations](../../../../docs/routeros-bgp-config.md).
+Set the router up before the Gateway's Service exists:
+
+1. Accept the exact `/32` prefix from Cilium.
+2. Allow TCP 443 to the private address from the trusted sources only.
+3. Make sure no WAN NAT mapping points at the private address.
+
+This configuration has to be recoverable without the cluster. See
+[RouterOS operations](../../../../docs/routeros-bgp-config.md).
 
 ## Verification
 
-Run the checks after Cilium or router maintenance:
+After Cilium or router maintenance, run:
 
 ```sh
 task ansible:gateway:test
 task ansible:gateway:verify
 ```
 
-The live check runs from the NAS and covers the Service, BGP advertisement, route
-attachment, TLS and Jellyfin health, and that neither public address serves Jellyfin. It
-cannot prove that outside sources are denied. Check that by hand: from an untrusted network,
-TCP 443 on the private address must be refused, and the router's drop counters should
-rise.
+The live check runs from the NAS. It covers the Service, the BGP advertisement, route
+attachment, TLS and Jellyfin's health, and checks that neither public address serves
+Jellyfin.
 
-If reachability fails, compare the routes Cilium advertises with what RouterOS received,
-its prefix filter and its firewall counters.
+It can't tell you whether outside sources are blocked. Check that from an untrusted
+network: TCP 443 on the private address must be refused, and the router's drop counters
+should go up.
 
-References: [Cilium BGP advertisements](https://docs.cilium.io/en/stable/network/bgp-control-plane/bgp-control-plane-configuration/#bgp-advertisements),
-[Envoy Gateway Kubernetes service settings](https://gateway.envoyproxy.io/docs/api/extension_types/#kubernetesservicespec).
+If the address is unreachable, compare what Cilium advertises with what RouterOS received,
+then look at the router's prefix filter and firewall counters.
+
+## References
+
+- [Cilium BGP advertisements](https://docs.cilium.io/en/stable/network/bgp-control-plane/bgp-control-plane-configuration/#bgp-advertisements)
+- [Envoy Gateway Kubernetes service settings](https://gateway.envoyproxy.io/docs/api/extension_types/#kubernetesservicespec)

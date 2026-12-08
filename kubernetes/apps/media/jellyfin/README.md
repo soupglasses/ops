@@ -5,27 +5,32 @@ SPDX-License-Identifier: MIT
 
 # Jellyfin
 
-Jellyfin is served at `https://jellyfin.home.finnes.dev` through the
-[private Gateway](../../network/private-gateway/README.md). Its server settings,
-libraries, plugins and LDAP sign-in are declared in `app/` and applied by the
-[Jellyfin provider](../../crossplane-system/crossplane/providers/jellyfin). Change them
-in the manifests, not in the web UI.
+Jellyfin is at `https://jellyfin.home.finnes.dev`, behind the
+[private Gateway](../../network/private-gateway/README.md). Server settings, libraries,
+plugins and LDAP sign-in are all declared in `app/` and applied by the
+[Jellyfin provider](../../crossplane-system/crossplane/providers/jellyfin). Make changes
+there, not in the web UI, where the provider overwrites them.
 
 ## Sign-in
 
-Members of `media.jellyfin.user` may sign in with their directory account, and members of
-`media.jellyfin.admin` are administrators; manage both in Canaille. Crossplane generates
-the LDAP bind password. Change the ServiceAccount's `rotationID` to rotate it. The
-recovery administrator in the encrypted Secret works without LDAP.
+Add people to `media.jellyfin.user` in Canaille to let them in, or to
+`media.jellyfin.admin` to make them administrators. If LDAP is down, use the recovery
+administrator from the encrypted Secret.
+
+Crossplane generates the LDAP bind password. To rotate it, change `rotationID` on the
+ServiceAccount.
 
 ## Plugins
 
-`app/plugin.yaml` pins each plugin's version. The provider installs it and restarts
-Jellyfin, and Jellyfin's own plugin updates are disabled. A plugin that calls an external
-API on a port other than 80 or 443 needs an egress rule in `app/ciliumnetworkpolicy.yaml`.
+Each plugin's version is pinned in `app/plugin.yaml`. The provider installs it and
+restarts Jellyfin. Jellyfin's own plugin updates are turned off, so bump versions in that
+file.
 
-## Data
+A plugin that calls an external API on a port other than 80 or 443 needs its own egress
+rule in `app/ciliumnetworkpolicy.yaml`.
 
-Neither the configuration volume nor the media is backed up. A new configuration volume
-starts an empty server that the provider configures again. The media survives only with
-the [NAS pool](../../../../docs/media-storage.md).
+## No backups
+
+Neither the configuration nor the media is backed up. A fresh configuration volume
+starts an empty server, and the provider sets it up again. The media only survives as long
+as the [NAS pool](../../../../docs/media-storage.md) does.

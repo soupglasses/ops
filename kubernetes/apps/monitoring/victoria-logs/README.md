@@ -6,34 +6,35 @@ SPDX-License-Identifier: 0BSD
 
 # VictoriaLogs
 
-VictoriaLogs stores the cluster's container logs and the node's systemd journal. Vector
-collects them on the node, parses them and ships them here. VictoriaLogs has no
-authentication, so its API is only reachable from the monitoring and log-collection
-namespaces.
+VictoriaLogs keeps the cluster's container logs and the node's systemd journal. Vector
+collects them on the node, parses them and sends them here. VictoriaLogs has no access
+control of its own, so only the monitoring and log-collection namespaces can reach its API.
 
-Grafana reads it through the `VictoriaLogs` datasource, which needs the
+Grafana reads it through the `VictoriaLogs` datasource. That needs the
 `victoriametrics-logs-datasource` plugin installed in the Grafana deployment.
 
-## Data
-
-Logs are not backed up. A clean rebuild starts with an empty volume, and Vector resumes
-from the journal and container log files still on the node.
+Logs are not backed up. A rebuilt cluster starts with an empty volume, and Vector picks up
+whatever journal and container log files are still on the node.
 
 ## Searchable fields
 
-Vector parses JSON, klog, logfmt and timestamped console lines, with app-specific parsers
-for Jellyfin, Minecraft and OpenLDAP. Unrecognized text is kept as it is. Parser changes
-apply to new entries only.
+Vector understands JSON, klog, logfmt and timestamped console lines, plus app-specific
+formats for Jellyfin, Minecraft and OpenLDAP. Text it doesn't recognise is kept as it is.
+Parser changes only apply to new entries.
 
-`level` is one of `critical`, `error`, `warning`, `info`, `debug`, `trace` or `unknown`.
-Journal entries take it from `PRIORITY`. Other entries take it from an explicit `log.level`,
-then a JSON `level` or `severity`, then a leading `WARN` or `WARNING` in the message. Gateway
-access logs without an explicit severity take it from the HTTP status: 5xx is `error`, 4xx is
-`warning`, anything else `info`.
+`level` is always one of `critical`, `error`, `warning`, `info`, `debug`, `trace` or
+`unknown`. Where it comes from:
 
-Parsed application fields live under `log`, such as `log.logger`, `log.thread` and logfmt
-keys like `log.module`. OpenLDAP connection statistics keep their result code in
-`log.fields.err`.
+1. Journal entries use only `PRIORITY`.
+2. Otherwise an explicit `log.level` wins, then a JSON `level` or `severity`, then a
+   message starting with `WARN` or `WARNING`.
+3. Gateway access logs with no explicit severity use the HTTP status: 5xx is `error`, 4xx
+   is `warning`, anything else is `info`.
+
+Parsed fields go under `log`, like `log.logger`, `log.thread` or a logfmt key such as
+`log.module`. OpenLDAP connection statistics keep their result code in `log.fields.err`.
+
+Some queries to start from:
 
 ```logsql
 level:="error"
@@ -47,5 +48,5 @@ level:="error"
 "kubernetes.pod_labels.app.kubernetes.io/name":="openldap" "log.fields.err":* NOT "log.fields.err":="0"
 ```
 
-Parser fixtures are Vector tests next to the collector configuration. Run `vector test`
-against the rendered configuration when changing a parser.
+The parsers have Vector tests next to the collector configuration. When you change one, run
+`vector test` against the rendered configuration.
