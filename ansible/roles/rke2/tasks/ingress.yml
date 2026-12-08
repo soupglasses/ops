@@ -16,10 +16,12 @@
     owner: root
     group: root
     mode: "0600"
-    # RKE2 1.36 otherwise installs Traefik when no ingress-nginx chart exists.
+    # RKE2 1.36 otherwise installs Traefik when no ingress-nginx chart exists:
+    # https://github.com/rancher/rke2/blob/v1.36.4%2Brke2r1/pkg/bootstrap/bootstrap.go
     content: |
       ingress-controller:
         - none
+      # Flux owns the Gateway API CRDs; RKE2's chart would replace them on upgrade.
       # Append without replacing the disabled components in the main config.
       disable+:
         - rke2-gateway-api-crd
