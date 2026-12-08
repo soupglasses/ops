@@ -6,7 +6,7 @@ kind: Provider
 metadata:
   name: jellyfin
 spec:
-  package: ghcr.io/soupglasses/provider-jellyfin:v0.4.0@sha256:a89c9f0b5445e1a7a4ec93772d0f60393905e46cd2a54cd8c0f32ca0b7fef68f
+  package: ghcr.io/soupglasses/provider-jellyfin:v0.4.1@sha256:65514f1b6059a5ba637e3bbaec5aeaaa9a21cd13d91a918624edf6b53c530f77
   revisionHistoryLimit: 2
   runtimeConfigRef:
     name: jellyfin
