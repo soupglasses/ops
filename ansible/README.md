@@ -90,5 +90,5 @@ the `nvidia` RuntimeClass. Applications and device plugins remain Flux-owned.
 Start with the [step-by-step bootstrap guide](../docs/cluster-bootstrap.md).
 
 See [cluster operations](../docs/rke2-operations.md) for bootstrap, maintenance,
-firewall handoff and recovery. The existing OS controls are recorded in
+host firewall and recovery. The existing OS controls are recorded in
 [the CIS mapping](../docs/cis-control-mapping.md).

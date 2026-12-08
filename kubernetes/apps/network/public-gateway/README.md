@@ -61,7 +61,7 @@ ports are closed. For UDP, inspect Cilium drop verdicts rather than relying on a
 timeout alone.
 
 Revert faulty routing changes through Git. Keep the host firewall enforcing during
-recovery and use the [saved-policy rollback procedure](../../../../docs/rke2-operations.md#host-firewall-handoff)
+recovery and use the [saved-policy rollback procedure](../../../../docs/rke2-operations.md#host-firewall)
 for a firewall change. Do not delete the host policy to restore connectivity.
 
 ## References

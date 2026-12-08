@@ -199,23 +199,12 @@ Before restoring history older than one year, increase the database retention in
 otherwise startup can discard that history. Restore checks should query known records
 from both monitoring services before accepting the recovery.
 
-## Host firewall handoff
+## Host firewall
 
-Cilium's endpoint audit flag is temporary: an agent restart reenables enforcement.
-Do not rely on an inventory default to infer live mode. The migration preserves the
-existing `rke2-host-ingress` policy while Ansible relinquishes ownership.
-
-With console access and working human recovery login, inspect Hubble verdicts and
-prove new SSH/API connections over both families, both BGP sessions, monitoring,
-backup and application traffic. The pending Flux policy is in the suspended
-`network/cilium-host-policy` Kustomization. After those checks and security review,
-remove its suspension in Git and reconcile it. Do not delete the existing policy
-before adoption. Ansible no longer writes the policy or changes audit mode.
-
-Run `task ansible:firewall:verify`, restart Cilium during the maintenance window,
-then repeat the checks. Repeat after a controlled host reboot and verify applications
-and ZFS. Remove `/etc/rancher/rke2/host-firewall.yaml` only after Flux adoption is proven;
-it is an obsolete local copy, not the active policy.
+Flux owns the `rke2-host-ingress` host policy through the `network/cilium-host-policy`
+Kustomization. Cilium's endpoint audit flag is temporary: an agent restart reenables
+enforcement. After a policy change, run `task ansible:firewall:verify` from a
+management address that reaches nas over both IPv4 and IPv6.
 
 Before a firewall experiment, verify fresh management connections over both address
 families and capture the working policy from a root shell on nas. The checkpoint
