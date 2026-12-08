@@ -49,14 +49,28 @@ filenames and the `.sops.yaml` suffix. Name patches after their target kind with
 
 ## Documentation and follow-up work
 
-Keep durable usage and ownership guidance in the relevant README. Reserve `docs/`
-for material such as architecture and disaster recovery that needs a separate home.
-Track unfinished work and operational evidence in GitHub issues. Do not grow TODO.md
-into a change log. Remove completed entries and obsolete migration notes.
+A README gives a short overview of what the component is and where it is reached, then
+only what is specific to this system: setup outside Git, credentials handled by hand,
+backups and recovery, and sharp edges that can lose data or access. `docs/` holds what
+spans several components, such as bootstrap, cluster operations and the network.
 
-Do not duplicate pins, commit hashes, resource inventories or current environment
-snapshots in maintained prose or tests. Ordinary dependency and environment updates
-should not require editing unrelated documentation or incidental assertions.
+Write only what stays true when the code changes:
+
+- Leave out what the manifests, playbooks or `task --list` already say, such as versions,
+  pins, sizes, ports, file lists and settings.
+- Leave out history, status, justifications and explanations of how Flux, Helm or
+  Kubernetes work in general.
+- Put a reason tied to one setting, a workaround or a wait for an upstream fix in a
+  comment at that setting, linking the upstream issue or documentation page. Explain a
+  dashboard panel in its Grafana description.
+- Write procedures as numbered steps with their commands in code blocks, and mark what
+  can lose data or access with a GitHub alert. A shared procedure shows one general
+  command; an application that needs other inputs gets a one-line comment in that code
+  block and the details in its own README. Run every command you document.
+- Use a diagram or a table where prose would repeat itself.
+
+Track unfinished work in GitHub issues, and close or shorten an issue once the work is
+done or the issue no longer matches the repository.
 
 ## Delivery and verification
 
