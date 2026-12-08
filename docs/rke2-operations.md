@@ -275,8 +275,10 @@ migration alone does not require changing the host policy.
 
 ## Maintenance and recovery
 
-Inspect `task ansible:check` before applying host configuration. Kernel reboots are
-explicit maintenance; automatic security updates do not automatically reboot.
+Inspect `task ansible:check` before applying host configuration. Unattended upgrades
+install security and stable updates at 03:00. At 04:00 the host reboots when an update
+requires it and Livepatch cannot cover it. Kubelet's graceful node shutdown then gives
+pods `rke2_shutdown_grace_period` to stop, and logind waits as long.
 
 For RKE2, change `rke2_version` and `rke2_tarball_sha256` together. Verify application
 backups and independent recovery-key custody, then run:

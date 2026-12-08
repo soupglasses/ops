@@ -74,8 +74,8 @@
     group: root
     mode: "0755"
 
-# Kubelet's shutdown manager starts only when logind already allows the whole grace period, and logind
-# reads this setting only at startup. The name sorts after unattended-upgrades' 30-second drop-in.
+# Kubelet raises this limit in its own 99-kubelet.conf, but unattended-upgrades' 30-second drop-in in
+# /usr/lib sorts after it and wins. This name sorts after both. Logind applies the limit only on restart.
 - name: Let kubelet delay host shutdown for its grace period
   ansible.builtin.copy:
     dest: /etc/systemd/logind.conf.d/zz-ansible-kubelet-shutdown.conf
