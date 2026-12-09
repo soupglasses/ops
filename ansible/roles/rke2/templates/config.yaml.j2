@@ -15,6 +15,12 @@ disable:
 secrets-encryption: true
 protect-kernel-defaults: true
 write-kubeconfig-mode: "0640"
+# Etcd and RKE2 lose their leases when the host runs out of memory. The reservation keeps memory
+# outside the pods for the host, and kubelet evicts pods before the kernel kills processes.
+# RKE2 sets only the disk thresholds, and this argument replaces its own, so they are repeated.
+kubelet-arg:
+  - system-reserved=memory=1536Mi
+  - eviction-hard=memory.available<1Gi,imagefs.available<5%,nodefs.available<5%
 node-name: nas
 node-ip:
   - {{ network_ipv4_address.split('/')[0] }}
