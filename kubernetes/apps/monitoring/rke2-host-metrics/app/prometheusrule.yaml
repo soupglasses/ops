@@ -224,3 +224,35 @@ spec:
           annotations:
             summary: NVMe drive {{ $labels.device }} is at {{ $value }} C
             description: The drive raises a critical warning at 70 C. Check airflow over the M.2 slot.
+
+    - name: host-pressure
+      rules:
+        # Full memory pressure is the share of time every runnable task waits on memory. When the
+        # pods fill RAM, the kernel evicts file pages and re-reads them from the NVMe, which stalls
+        # the control plane and heats the drive. Normal operation stays well below 10%.
+        - alert: HostMemoryPressureHigh
+          expr: rate(node_pressure_memory_stalled_seconds_total{job="rke2-host-metrics"}[2m]) > 0.1
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: Tasks on {{ $labels.instance }} are stalled on memory {{ $value | humanizePercentage
+              }} of the time
+            description: >-
+              Find the pods using the most memory and the processes reading the root disk. Pause or
+              stop the heaviest workload until available memory recovers.
+        # Busy time is no measure of an NVMe drive, which serves many requests in parallel. Its
+        # average queue depth is: in normal use it stays below 2, and it has only held above
+        # that during page-cache thrashing and full-disk scans, which also heat the drive.
+        - alert: NvmeSaturated
+          expr: |
+            rate(node_disk_io_time_weighted_seconds_total{job="rke2-host-metrics",device=~"nvme.+"}[2m]) > 2
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: NVMe drive {{ $labels.device }} has {{ $value | printf "%.1f" }} requests queued
+              on average
+            description: >-
+              Find the processes reading or writing the root disk. Sustained reads with high memory
+              pressure mean the host is re-reading evicted files; free memory to stop them.
