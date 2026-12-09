@@ -72,6 +72,21 @@
           shutdownGracePeriodSeconds: {{ rke2_shutdown_grace_period_system }}
   notify: Restart RKE2
 
+# Without this, kubelet sets every container's swap limit to zero. Burstable pods get swap in
+# proportion to their memory request; Guaranteed and critical pods, such as etcd, never swap.
+- name: Let workloads swap
+  ansible.builtin.copy:
+    dest: /var/lib/rancher/rke2/agent/etc/kubelet.conf.d/50-ansible-swap.conf
+    owner: root
+    group: root
+    mode: "0600"
+    content: |
+      apiVersion: kubelet.config.k8s.io/v1beta1
+      kind: KubeletConfiguration
+      memorySwap:
+        swapBehavior: LimitedSwap
+  notify: Restart RKE2
+
 - name: Create the logind drop-in directory
   ansible.builtin.file:
     path: /etc/systemd/logind.conf.d
