@@ -69,8 +69,9 @@ Write only what stays true when the code changes:
   block and the details in its own README. Run every command you document.
 - Use a diagram or a table where prose would repeat itself.
 
-Track unfinished work in GitHub issues, and close or shorten an issue once the work is
-done or the issue no longer matches the repository.
+Track unfinished work in GitHub issues. Search the open issues before opening one. Close
+an issue with a comment saying why once the work is done or it no longer matches the
+repository; never delete one.
 
 ## Delivery and verification
 
@@ -89,6 +90,15 @@ done or the issue no longer matches the repository.
   the affected application live. Keep branch preparation distinct from deployment.
 - Remove temporary verification resources and leave the end state Flux-managed.
   Record actionable follow-up findings in GitHub issues.
+- Before removing a file, task or resource as unused, show that nothing references it
+  and check the live state it depends on. A vendored copy exists because upstream does
+  not provide it in this setup; its `.license` file names the source.
+- When an Ansible role stops managing a file, unit or package, remove the leftover from
+  the live host once by hand rather than keeping a cleanup task in the role.
+- A test that no CI job or pre-commit hook runs checks nothing. Wire a new test into CI,
+  or run it yourself and say so.
+- Alert rules and scrape objects need the label `monitoring.finnes.dev/enabled: "true"`;
+  VictoriaMetrics ignores them without it.
 
 ## Data and access
 
@@ -107,6 +117,10 @@ Use the credentials assigned to the current runtime. Mise defaults `KUBECONFIG` 
 mise loads the project environment:
 `mise exec -- env KUBECONFIG=<assigned-path> kubectl ...`.
 
+Tasks that decrypt credentials, listed in the
+[Ansible README](ansible/README.md#credentials), and `task volsync:restic` are run by the
+owner. Hand over the exact command and what it will change.
+
 Keep `.secure/` and its contents unread. Existing `.sops.yaml` files are user-managed:
 if one needs editing, ask the user to make the change and wait for confirmation.
 Never decrypt, rotate, view plaintext, or copy values from existing secrets. A new
@@ -120,7 +134,5 @@ encrypted. Secret names, key names, and opaque encrypted blobs may be inspected.
 Pin GitHub Actions to full commit digests. Keep workflow permissions explicit and
 restrict write operations to trusted contexts.
 
-Project skills live in `.agents/skills/`: `ops-deliver`, `ops-incident`,
-`ops-observability`, `ops-security`, and `ops-recovery`. Their descriptions determine
-when to select them. Each can also be invoked with `$<name>`. Specialist reviews are
-available when requested.
+Project skills live in `.agents/skills/`. Use one when the owner asks for it, by name or
+with `$<name>`.
