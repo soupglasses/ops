@@ -137,9 +137,9 @@ spec:
           resources:
             requests:
               cpu: 200m
-              memory: 1Gi
+              memory: 1536Mi
             limits:
-              memory: 4Gi
+              memory: 3Gi
           volumeMounts:
             - name: config
               mountPath: /config
@@ -229,7 +229,7 @@ spec:
               cpu: 100m
               memory: 1Gi
             limits:
-              memory: 6Gi
+              memory: 3Gi
               nvidia.com/gpu: 1
           volumeMounts:
             # Models download on first use; the image sets this as its cache folder.

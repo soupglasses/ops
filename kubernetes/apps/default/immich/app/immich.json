@@ -1,4 +1,10 @@
 {
+  "job": {
+    "thumbnailGeneration": { "concurrency": 1 },
+    "metadataExtraction": { "concurrency": 2 },
+    "faceDetection": { "concurrency": 1 },
+    "smartSearch": { "concurrency": 1 }
+  },
   "machineLearning": {
     "urls": ["http://immich-machine-learning:3003"]
   },
