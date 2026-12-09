@@ -252,56 +252,59 @@
       vm.unprivileged_userfaultfd = 0
   notify: Reload sysctl
 
-- name: Install the zram swap generator
-  ansible.builtin.apt:
-    name: systemd-zram-generator
-    state: present
-
-- name: Swap to compressed RAM with zram
+# zswap keeps swapped pages compressed in memory, in a pool of up to half the RAM, and
+# writes the oldest to the swap file only when the pool is full. Its shrinker would
+# write cold pages to the NVMe before that, so it stays off.
+- name: Compress swapped pages in memory with zswap
   ansible.builtin.copy:
-    dest: /etc/systemd/zram-generator.conf
+    dest: /etc/tmpfiles.d/zswap.conf
     owner: root
     group: root
     mode: "0644"
     content: |
       # Managed by Ansible.
-      [zram0]
-      compression-algorithm = zstd
-  register: os_hardening_zram_config
+      w /sys/module/zswap/parameters/compressor - - - - zstd
+      w /sys/module/zswap/parameters/max_pool_percent - - - - 50
+      w /sys/module/zswap/parameters/shrinker_enabled - - - - N
+      w /sys/module/zswap/parameters/enabled - - - - Y
+  register: os_hardening_zswap_config
 
-- name: Start zram swap
-  ansible.builtin.systemd_service:
-    name: systemd-zram-setup@zram0.service
-    state: started
-    daemon_reload: "{{ os_hardening_zram_config is changed }}"
-  when: not ansible_check_mode
+- name: Apply the zswap settings
+  ansible.builtin.command: systemd-tmpfiles --create /etc/tmpfiles.d/zswap.conf
+  changed_when: true
+  when: os_hardening_zswap_config is changed and not ansible_check_mode
 
-- name: Keep swap off the NVMe
+- name: Create a swap file the size of RAM
+  ansible.builtin.shell: |
+    set -e
+    install -m 0600 /dev/null /swap.img
+    fallocate --length {{ ansible_memtotal_mb }}MiB /swap.img
+    mkswap /swap.img
+  args:
+    creates: /swap.img
+    executable: /bin/bash
+  register: os_hardening_swap_file
+
+- name: Swap to the swap file at boot
   ansible.builtin.lineinfile:
     path: /etc/fstab
     regexp: '^/swap\.img\s'
-    state: absent
-  register: os_hardening_disk_swap
+    line: /swap.img none swap sw 0 0
 
-- name: Stop swapping to the old swap file
-  ansible.builtin.command: swapoff /swap.img
+- name: Start swapping to the swap file
+  ansible.builtin.command: swapon /swap.img
   changed_when: true
-  when: os_hardening_disk_swap is changed and not ansible_check_mode
+  when: os_hardening_swap_file is changed and not ansible_check_mode
 
-- name: Remove the old swap file
-  ansible.builtin.file:
-    path: /swap.img
-    state: absent
-
-- name: Tune swap for zram
+- name: Tune swap for zswap
   ansible.builtin.copy:
-    dest: /etc/sysctl.d/60-zram.conf
+    dest: /etc/sysctl.d/60-swap.conf
     owner: root
     group: root
     mode: "0644"
     content: |
-      # Managed by Ansible. Swapping to zram costs CPU only, while evicting file
-      # pages costs NVMe reads to fault them back in.
+      # Managed by Ansible. Swapping into the zswap pool costs CPU only, while
+      # evicting file pages costs NVMe reads to fault them back in.
       vm.page-cluster = 0
       vm.swappiness = 180
   notify: Reload sysctl
