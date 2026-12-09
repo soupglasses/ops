@@ -22,16 +22,6 @@
           - ansible_facts.services['auditd.service'].state == 'running'
           - ansible_facts.services['rke2-server.service'].state == 'running'
 
-    - name: Check the AIDE integrity database
-      ansible.builtin.stat:
-        path: /var/lib/aide/aide.db
-      register: aide_database
-
-    - name: Require an initialized AIDE database
-      ansible.builtin.assert:
-        that:
-          - aide_database.stat.isreg | default(false)
-
     - name: Read node readiness from the Kubernetes API
       ansible.builtin.command:
         argv: "{{ kubectl_argv + ['wait', '--for=condition=Ready', 'node/nas', '--timeout=180s'] }}"

@@ -7,7 +7,6 @@
     name:
       - apparmor
       - apparmor-utils
-      - aide
       - auditd
       - chrony
       - libpam-pwquality
@@ -253,6 +252,60 @@
       vm.unprivileged_userfaultfd = 0
   notify: Reload sysctl
 
+- name: Install the zram swap generator
+  ansible.builtin.apt:
+    name: systemd-zram-generator
+    state: present
+
+- name: Swap to compressed RAM with zram
+  ansible.builtin.copy:
+    dest: /etc/systemd/zram-generator.conf
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      # Managed by Ansible.
+      [zram0]
+      compression-algorithm = zstd
+  register: os_hardening_zram_config
+
+- name: Start zram swap
+  ansible.builtin.systemd_service:
+    name: systemd-zram-setup@zram0.service
+    state: started
+    daemon_reload: "{{ os_hardening_zram_config is changed }}"
+  when: not ansible_check_mode
+
+- name: Keep swap off the NVMe
+  ansible.builtin.lineinfile:
+    path: /etc/fstab
+    regexp: '^/swap\.img\s'
+    state: absent
+  register: os_hardening_disk_swap
+
+- name: Stop swapping to the old swap file
+  ansible.builtin.command: swapoff /swap.img
+  changed_when: true
+  when: os_hardening_disk_swap is changed and not ansible_check_mode
+
+- name: Remove the old swap file
+  ansible.builtin.file:
+    path: /swap.img
+    state: absent
+
+- name: Tune swap for zram
+  ansible.builtin.copy:
+    dest: /etc/sysctl.d/60-zram.conf
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      # Managed by Ansible. Swapping to zram costs CPU only, while evicting file
+      # pages costs NVMe reads to fault them back in.
+      vm.page-cluster = 0
+      vm.swappiness = 180
+  notify: Reload sysctl
+
 - name: Create the RKE2 configuration directory for audit watches
   ansible.builtin.file:
     path: /etc/rancher/rke2
@@ -280,17 +333,6 @@
       -a always,exit -F arch=b64 -S unlink,unlinkat,rename,renameat,rmdir -F auid>=1000 -F auid!=unset -k delete
       -a always,exit -F arch=b64 -S init_module,finit_module,delete_module -k modules
   notify: Reload audit rules
-
-- name: Initialize the AIDE integrity database
-  ansible.builtin.command: /usr/sbin/aideinit
-  args:
-    creates: /var/lib/aide/aide.db
-
-- name: Enable the daily AIDE check
-  ansible.builtin.systemd_service:
-    name: dailyaidecheck.timer
-    enabled: true
-    state: started
 
 - name: Install the Livepatch-aware reboot check
   ansible.builtin.copy:

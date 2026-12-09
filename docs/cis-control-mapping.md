@@ -17,7 +17,7 @@ certified the host.
 | Host access | Locked root password, key-only SSH without root login or forwarding | `sshd -T`, then a fresh automation login |
 | Password policy | pwquality and conservative login defaults | The effective PAM and password policy |
 | Mandatory access | AppArmor | `aa-status` |
-| File integrity | AIDE database and Ubuntu's `dailyaidecheck.timer` | `aide --check` and the timer status |
+| File integrity | Exception: no checksum scanner. One running on the host can be rewritten by the root access it watches, and the audit watches already record changes to the high-value files | `auditctl -l` |
 | Audit | auditd with retained logs, failure actions and high-value watches | `auditctl -l` and a controlled event search |
 | Kernel and network | Hardened sysctls with the exceptions Kubernetes, Cilium and ZFS need | `sysctl --system` against the managed file |
 | Host firewall | The Flux-managed Cilium host policy, plus the nftables ruleset from `task ansible:firewall:configure` | `task ansible:firewall:verify`, Hubble verdicts and an external port scan |
