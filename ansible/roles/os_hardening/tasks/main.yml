@@ -252,9 +252,10 @@
       vm.unprivileged_userfaultfd = 0
   notify: Reload sysctl
 
-# zswap keeps swapped pages compressed in memory, in a pool of up to half the RAM, and
-# writes the oldest to the swap file only when the pool is full. Its shrinker would
-# write cold pages to the NVMe before that, so it stays off.
+# zswap keeps swapped pages compressed in memory, in a pool of up to half the RAM. Under
+# memory pressure its shrinker writes cold pages on to the swap file to free that RAM. It
+# skips pages that recently entered the pool, slows down when pages come back from disk,
+# and writes back less when pages compress well.
 - name: Compress swapped pages in memory with zswap
   ansible.builtin.copy:
     dest: /etc/tmpfiles.d/zswap.conf
@@ -265,7 +266,7 @@
       # Managed by Ansible.
       w /sys/module/zswap/parameters/compressor - - - - zstd
       w /sys/module/zswap/parameters/max_pool_percent - - - - 50
-      w /sys/module/zswap/parameters/shrinker_enabled - - - - N
+      w /sys/module/zswap/parameters/shrinker_enabled - - - - Y
       w /sys/module/zswap/parameters/enabled - - - - Y
   register: os_hardening_zswap_config
 
