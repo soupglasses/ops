@@ -16,6 +16,7 @@ paths, see [network topology](network-topology.md).
 - [Making changes](#making-changes)
 - [Server VLAN 71](#server-vlan-71)
 - [DHCP](#dhcp)
+- [Local DNS](#local-dns)
 - [IPv6](#ipv6)
 - [BGP](#bgp)
 - [Firewall](#firewall)
@@ -107,8 +108,38 @@ to anything else.
 The DHCP servers run the `dhcp-to-dns` lease script from
 [`scripts/router-dhcp-to-dns.rsc`](../scripts/router-dhcp-to-dns.rsc). It names each
 lease in `home.arpa` after the hostname the device sends, or after the lease comment when
-it sends none. `k8s.home.arpa` is a CNAME to `nas.home.arpa`. Firewall rules and
-workloads refer to these names, so to move a device, change its static lease.
+it sends none. Firewall rules and workloads refer to these names, so to move a device,
+change its static lease.
+
+## Local DNS
+
+```routeros
+/ip/route
+add dst-address=192.0.2.53/32 blackhole comment="Sink for home.arpa DNS"
+
+/ip/dns/static
+add name=home.arpa type=FWD forward-to=192.0.2.53 match-subdomain=yes \
+    comment="Keep home.arpa local"
+```
+
+A static A record only answers A queries. RouterOS sends every other record type, and any
+name it doesn't know, to the upstream DNS servers. The `FWD` entry keeps those `home.arpa`
+queries on the router by forwarding them to a blackholed documentation address, so clients
+get an empty answer.
+
+Give local names A records. The `FWD` entry takes precedence over a CNAME, which leaves
+the name without an address. An `NXDOMAIN` entry can't replace the `FWD` entry, because it
+overrides the A records too.
+
+To check it, query the router from a LAN client:
+
+```bash
+dig @172.21.69.1 nas.home.arpa A
+dig @172.21.69.1 nas.home.arpa AAAA
+```
+
+The first returns `172.21.71.10`. The second returns `NOERROR` with no answer; `NXDOMAIN`
+means the query went upstream.
 
 ## IPv6
 
