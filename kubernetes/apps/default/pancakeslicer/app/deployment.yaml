@@ -47,22 +47,31 @@ spec:
               value: 127.0.0.1:6868
             - name: ORCA_WEB_PRINTER_NETWORK
               value: bambulab-a1-mini.home.arpa
+            - name: ORCA_WEB_ALLOWED_HOSTS
+              value: ${OAUTH2_PROXY_SUBDOMAIN}.${DOMAIN}
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
             capabilities:
               drop: [ALL]
           # PancakeSlicer listens on loopback only, so the kubelet reaches it through the proxy.
+          # The proxy forwards the Host header, which PancakeSlicer rejects for a pod IP.
           startupProbe:
             httpGet:
               path: /api/healthz
               port: 4180
+              httpHeaders:
+                - name: Host
+                  value: localhost
             failureThreshold: 30
             periodSeconds: 2
           readinessProbe:
             httpGet:
               path: /api/healthz
               port: 4180
+              httpHeaders:
+                - name: Host
+                  value: localhost
             periodSeconds: 10
           resources:
             requests:
