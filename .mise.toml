@@ -12,7 +12,7 @@ MISE_EXPERIMENTAL = true # for krew plugin
 krew="https://github.com/soupglasses/mise-krew"
 
 [tools]
-"go" = "1.27.4"
+"go" = "1.27.5"
 "python" = "3.15.2"
 "aqua:cilium/cilium-cli" = "0.20.3"
 "aqua:FiloSottile/age" = "1.4.0"
