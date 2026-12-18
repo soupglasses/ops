@@ -15,7 +15,7 @@ spec:
   chart:
     spec:
       chart: victoria-metrics-k8s-stack
-      version: 0.99.1
+      version: 0.100.2
       sourceRef:
         kind: HelmRepository
         name: victoria-metrics
@@ -43,7 +43,7 @@ spec:
       spec:
         image:
           repository: victoriametrics/victoria-metrics
-          tag: v1.157.0@sha256:322a7a92fdcc269280e9c38af94c83bc76827a31b792acbc60e44394e7f29c20
+          tag: v1.158.0@sha256:ba4d76cc1259e3cd11333778b303a9ba3e0929c7d6331888596abb056b31e4af
         managedMetadata:
           labels:
             monitoring.finnes.dev/enabled: "true"
@@ -176,7 +176,7 @@ spec:
           defaultMode: 0440
       defaultDashboardsTimezone: browser
       plugins:
-        - victoriametrics-logs-datasource@0.34.0
+        - victoriametrics-logs-datasource@0.36.1
       ingress:
         enabled: false
       persistence:
