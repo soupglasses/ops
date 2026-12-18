@@ -37,9 +37,9 @@ jobs:
           echo '065dd6b40c9ea5fc71e49900d5c924cc0bec7f58375922ddbde6b402f292347e  /tmp/crossplane' | sha256sum --check
           sudo install /tmp/crossplane /usr/local/bin/crossplane
       - name: Install Helm and kubectl
-        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
         with:
-          version: 2026.12.9
+          version: 2026.12.11
           install_args: aqua:helm aqua:kubernetes/kubectl aqua:mikefarah/yq
       - name: Render status-page references and recovery scenarios
         run: python3 scripts/verify-status-page-composition.py
