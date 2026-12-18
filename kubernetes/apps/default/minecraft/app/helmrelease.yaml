@@ -27,10 +27,10 @@ spec:
   values:
     image:
       repository: itzg/minecraft-server
-      tag: latest@sha256:9bbee43a27ee44b771d02958e5b759cc28efe59b8b6190be43b8ef0430ef625f
+      tag: latest@sha256:02421f88a3311e2906bf433ba1c883beb62961a997caaa0fb503855f047dd243
     initContainers:
       - name: require-restored-world
-        image: itzg/minecraft-server:latest@sha256:9bbee43a27ee44b771d02958e5b759cc28efe59b8b6190be43b8ef0430ef625f
+        image: itzg/minecraft-server:latest@sha256:02421f88a3311e2906bf433ba1c883beb62961a997caaa0fb503855f047dd243
         command: [/bin/sh, -ec]
         args:
           - test -s /data/world/level.dat || { echo 'Minecraft world missing; restore a verified backup.'
