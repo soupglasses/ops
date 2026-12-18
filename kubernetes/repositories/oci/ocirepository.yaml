@@ -54,7 +54,7 @@ spec:
     mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
     operation: copy
   ref:
-    tag: 1.10.0
+    tag: 1.10.1
   url: oci://docker.io/envoyproxy/gateway-helm
 ---
 # SPDX-FileCopyrightText: 2025 Sofie <sofie+git@mailbox.org>
