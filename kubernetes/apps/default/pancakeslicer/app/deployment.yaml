@@ -41,7 +41,7 @@ spec:
               value: /api/healthz
       containers:
         - name: pancakeslicer
-          image: ghcr.io/zimengxiong/pancakeslicer:0.5.14@sha256:67f224d2f02aff618c589660eea11e1030ed7547d6b4626728dd8ae0ef9ace23
+          image: ghcr.io/zimengxiong/pancakeslicer:0.5.15@sha256:2eb62c0f28b7284a870c9c3a3befba210184bf9b622da056cdab6d156cda3410
           env:
             - name: ORCA_WEB_LISTEN
               value: 127.0.0.1:6868
