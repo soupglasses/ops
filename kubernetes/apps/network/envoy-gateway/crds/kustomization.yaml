@@ -5,12 +5,12 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - https://raw.githubusercontent.com/kubernetes-sigs/gateway-api/e26d183dbbc1bb782b78addbd26faba03955c152/config/crd/standard/gateway.networking.k8s.io_gatewayclasses.yaml # v1.7.0
-  - https://raw.githubusercontent.com/kubernetes-sigs/gateway-api/e26d183dbbc1bb782b78addbd26faba03955c152/config/crd/standard/gateway.networking.k8s.io_gateways.yaml # v1.7.0
-  - https://raw.githubusercontent.com/kubernetes-sigs/gateway-api/e26d183dbbc1bb782b78addbd26faba03955c152/config/crd/standard/gateway.networking.k8s.io_httproutes.yaml # v1.7.0
-  - https://raw.githubusercontent.com/kubernetes-sigs/gateway-api/e26d183dbbc1bb782b78addbd26faba03955c152/config/crd/standard/gateway.networking.k8s.io_grpcroutes.yaml # v1.7.0
-  - https://raw.githubusercontent.com/kubernetes-sigs/gateway-api/e26d183dbbc1bb782b78addbd26faba03955c152/config/crd/standard/gateway.networking.k8s.io_referencegrants.yaml # v1.7.0
-  - https://raw.githubusercontent.com/kubernetes-sigs/gateway-api/e26d183dbbc1bb782b78addbd26faba03955c152/config/crd/standard/gateway.networking.k8s.io_backendtlspolicies.yaml # v1.7.0
+  - https://raw.githubusercontent.com/kubernetes-sigs/gateway-api/1f723f2ee5474d6d375cecabe132415ed3ad0bef/config/crd/standard/gateway.networking.k8s.io_gatewayclasses.yaml # v1.7.1
+  - https://raw.githubusercontent.com/kubernetes-sigs/gateway-api/1f723f2ee5474d6d375cecabe132415ed3ad0bef/config/crd/standard/gateway.networking.k8s.io_gateways.yaml # v1.7.1
+  - https://raw.githubusercontent.com/kubernetes-sigs/gateway-api/1f723f2ee5474d6d375cecabe132415ed3ad0bef/config/crd/standard/gateway.networking.k8s.io_httproutes.yaml # v1.7.1
+  - https://raw.githubusercontent.com/kubernetes-sigs/gateway-api/1f723f2ee5474d6d375cecabe132415ed3ad0bef/config/crd/standard/gateway.networking.k8s.io_grpcroutes.yaml # v1.7.1
+  - https://raw.githubusercontent.com/kubernetes-sigs/gateway-api/1f723f2ee5474d6d375cecabe132415ed3ad0bef/config/crd/standard/gateway.networking.k8s.io_referencegrants.yaml # v1.7.1
+  - https://raw.githubusercontent.com/kubernetes-sigs/gateway-api/1f723f2ee5474d6d375cecabe132415ed3ad0bef/config/crd/standard/gateway.networking.k8s.io_backendtlspolicies.yaml # v1.7.1
   - https://raw.githubusercontent.com/envoyproxy/gateway/e2c83b25ec870dfaec99f116ef971ddc08c8b075/charts/gateway-helm/charts/crds/crds/generated/gateway.envoyproxy.io_backends.yaml # v1.10.1
   - https://raw.githubusercontent.com/envoyproxy/gateway/e2c83b25ec870dfaec99f116ef971ddc08c8b075/charts/gateway-helm/charts/crds/crds/generated/gateway.envoyproxy.io_backendtrafficpolicies.yaml # v1.10.1
   - https://raw.githubusercontent.com/envoyproxy/gateway/e2c83b25ec870dfaec99f116ef971ddc08c8b075/charts/gateway-helm/charts/crds/crds/generated/gateway.envoyproxy.io_clienttrafficpolicies.yaml # v1.10.1
