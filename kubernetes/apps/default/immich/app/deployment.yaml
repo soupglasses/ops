@@ -32,7 +32,7 @@ spec:
           type: RuntimeDefault
       initContainers:
         - name: restore
-          image: ghcr.io/immich-app/immich-server:v3.4.3@sha256:28d427a66d98fd2812211fb596639eab213d3450472b458601cf8de8d2e81440
+          image: ghcr.io/immich-app/immich-server:v4.0.1@sha256:f77527b0defb6cb2a031913d654664096258383d80888cae77c15661b9593907
           restartPolicy: Always
           command: [/bin/bash, /scripts/restore.sh]
           env:
@@ -92,7 +92,7 @@ spec:
               mountPath: /tmp
       containers:
         - name: immich-server
-          image: ghcr.io/immich-app/immich-server:v3.4.3@sha256:28d427a66d98fd2812211fb596639eab213d3450472b458601cf8de8d2e81440
+          image: ghcr.io/immich-app/immich-server:v4.0.1@sha256:f77527b0defb6cb2a031913d654664096258383d80888cae77c15661b9593907
           env:
             - name: DB_URL
               valueFrom:
@@ -204,7 +204,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: immich-machine-learning
-          image: ghcr.io/immich-app/immich-machine-learning:v3.4.3-cuda@sha256:e4b1e10e9b93e00f54f352d993af68902eae5284577736e64e72606e2c749165
+          image: ghcr.io/immich-app/immich-machine-learning:v4.0.1-cuda@sha256:2706febbca9f005b4eddb8c0e4dac827f627e510a6c68d8212acb24775cfd92f
           ports:
             - name: http
               containerPort: 3003
