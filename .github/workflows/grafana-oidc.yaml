@@ -31,7 +31,7 @@ jobs:
           persist-credentials: false
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
-          version: 2026.12.11
+          version: 2026.12.12
           install_args: aqua:helm python
       - name: Install fixture dependencies
         run: python3 -m pip install 'PyYAML==6.0.3' 'cryptography==50.0.1'
