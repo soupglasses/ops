@@ -156,8 +156,8 @@ spec:
       image:
         registry: ghcr.io
         repository: soupglasses/grafana
-        tag: 13.2.4-oidc.1
-        sha: c8728c56838cb34441455ae4912806be1a19a4c81db82ab1df9aeb8a383f6bb9
+        tag: 13.2.9-oidc.1
+        sha: d96f1518ec4f933edc8ab79859b6397a6036d214910be6f7de0fbe8df02aa3e8
       rbac:
         create: true
         namespaced: true
