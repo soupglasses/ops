@@ -31,7 +31,7 @@ spec:
             allowPrivilegeEscalation: false
             capabilities:
               drop: [ALL]
-          image: docker.io/yaalcoop/canaille:0.4.5@sha256:8f68208e4b3fdb4d118212dc5908787a74c5ee079daa529aa146f50ee232b673
+          image: docker.io/yaalcoop/canaille:0.4.6@sha256:f217cd1f74b95fc746a68f88639c1fce6c368a6da0f6409910ca1877d21955ff
           ports:
             - containerPort: 8000
               name: http

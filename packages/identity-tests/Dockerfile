@@ -11,7 +11,7 @@ FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c60
 LABEL org.opencontainers.image.source="https://github.com/soupglasses/ops"
 RUN apk add --no-cache openldap openldap-back-mdb openldap-overlay-memberof openldap-overlay-ppolicy openldap-overlay-refint openldap-clients python3 py3-pip && \
     apk add --no-cache --virtual .build python3-dev openldap-dev gcc musl-dev && \
-    pip install --no-cache-dir --break-system-packages 'canaille[ldap,oidc]==0.4.5' && apk del .build
+    pip install --no-cache-dir --break-system-packages 'canaille[ldap,oidc]==0.4.6' && apk del .build
 COPY --from=build /out/integration /tests/integration
 COPY tests/verify_canaille.py /work/tests/verify_canaille.py
 COPY canaille-schema/oauth2-openldap.ldif /fixtures/oauth2-openldap.ldif
