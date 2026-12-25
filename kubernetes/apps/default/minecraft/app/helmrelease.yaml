@@ -11,7 +11,7 @@ spec:
   chart:
     spec:
       chart: minecraft
-      version: 5.4.1
+      version: 5.4.2
       sourceRef:
         kind: HelmRepository
         name: minecraft-server-charts
@@ -27,10 +27,10 @@ spec:
   values:
     image:
       repository: itzg/minecraft-server
-      tag: latest@sha256:02421f88a3311e2906bf433ba1c883beb62961a997caaa0fb503855f047dd243
+      tag: latest@sha256:0958b55bc7300884b8453d9755aafa7f7122c216bd01d1c8dd3e4db9fabf260e
     initContainers:
       - name: require-restored-world
-        image: itzg/minecraft-server:latest@sha256:02421f88a3311e2906bf433ba1c883beb62961a997caaa0fb503855f047dd243
+        image: itzg/minecraft-server:latest@sha256:0958b55bc7300884b8453d9755aafa7f7122c216bd01d1c8dd3e4db9fabf260e
         command: [/bin/sh, -ec]
         args:
           - test -s /data/world/level.dat || { echo 'Minecraft world missing; restore a verified backup.'
