@@ -5,7 +5,7 @@ kind: Provider
 metadata:
   name: uptimekuma
 spec:
-  package: ghcr.io/soupglasses/provider-uptimekuma:v0.2.1@sha256:a5768d4f67ccf35cf35ea84761efce8112dbc577a45d3c6449908f71055e393b
+  package: ghcr.io/soupglasses/provider-uptimekuma:v0.3.0@sha256:665ec474c0a759fd37bf42a13aafc3e9c023cbafc604c1a09f49aebe380a7e71
   revisionHistoryLimit: 2
   runtimeConfigRef:
     name: uptimekuma
